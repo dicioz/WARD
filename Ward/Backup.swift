@@ -45,6 +45,8 @@ enum Backup {
             var created: Date
             var name: String
             var garments: [UUID]
+            /// Disposizione libera dei capi; manca nelle copie fatte prima che esistesse.
+            var layout: Data?
         }
         struct Day: Codable {
             var id: UUID
@@ -99,7 +101,7 @@ enum Backup {
                   price: $0.receiptPrice, page: $0.productPage)
         }
         result.outfits = try context.fetch(FetchDescriptor<SavedOutfit>(sortBy: [SortDescriptor(\.created)])).map {
-            .init(id: $0.uuid, created: $0.created, name: $0.name, garments: $0.garments)
+            .init(id: $0.uuid, created: $0.created, name: $0.name, garments: $0.garments, layout: $0.layout)
         }
         result.days = try context.fetch(FetchDescriptor<WearEntry>(sortBy: [SortDescriptor(\.day)])).map {
             .init(id: $0.uuid, day: $0.day, logged: $0.logged, garments: $0.garments, outfit: $0.outfit)
@@ -259,6 +261,7 @@ enum Backup {
             let outfit = SavedOutfit(name: saved.name, garments: pieces)
             outfit.uuid = saved.id
             outfit.created = saved.created
+            outfit.layout = FigurePlacement.encode(FigurePlacement.decode(saved.layout), keeping: pieces)
             context.insert(outfit)
             summary.outfits += 1
         }

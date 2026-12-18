@@ -88,11 +88,54 @@ import SwiftData
     var created: Date
     var name: String
     var garments: [UUID]
+    /// Disposizione libera dei capi nella figura (JSON di `[UUID: FigurePlacement]`); se manca, ogni capo sta al suo posto.
+    var layout: Data? = nil
     init(name: String, garments: [UUID]) {
         uuid = UUID()
         created = .now
         self.name = name
         self.garments = WearHistory.unique(garments)
+    }
+
+    var placements: [UUID: FigurePlacement] { FigurePlacement.decode(layout) }
+}
+
+/// Dove l’utente ha messo un capo nella figura, in frazioni della figura stessa.
+struct FigurePlacement: Codable, Hashable {
+    /// Centro del capo: 0–1 da sinistra e dall’alto.
+    var x: Double
+    var y: Double
+    /// Larghezza del riquadro del capo sulla larghezza della figura; la foto ci sta dentro intera.
+    var width: Double
+    /// Altezza del riquadro sulla sua larghezza, in punti: resta quella del posto da cui il capo è partito.
+    var ratio: Double = 1
+    /// Rotazione in gradi.
+    var rotation: Double = 0
+    /// Ordine di sovrapposizione: più alto sta davanti.
+    var z: Double = 0
+
+    static let widths: ClosedRange<Double> = 0.15...1.2
+
+    init(x: Double, y: Double, width: Double, ratio: Double = 1, rotation: Double = 0, z: Double = 0) {
+        self.x = x; self.y = y; self.width = width; self.ratio = ratio; self.rotation = rotation; self.z = z
+    }
+
+    /// Il riquadro in punti in una figura di questa misura, prima della rotazione.
+    func size(in figure: CGSize) -> CGSize {
+        let width = self.width * figure.width
+        return CGSize(width: width, height: width * ratio)
+    }
+
+    static func decode(_ data: Data?) -> [UUID: FigurePlacement] {
+        guard let data, let raw = try? JSONDecoder().decode([String: FigurePlacement].self, from: data) else { return [:] }
+        return Dictionary(raw.compactMap { key, value in UUID(uuidString: key).map { ($0, value) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Solo i capi dell’outfit; senza posizioni resta vuoto.
+    static func encode(_ layout: [UUID: FigurePlacement], keeping ids: [UUID]) -> Data? {
+        let kept = Set(ids)
+        let raw = Dictionary(uniqueKeysWithValues: layout.filter { kept.contains($0.key) }.map { ($0.key.uuidString, $0.value) })
+        return raw.isEmpty ? nil : try? JSONEncoder().encode(raw)
     }
 }
 
@@ -328,22 +371,25 @@ enum Archive {
     }
 
     @MainActor @discardableResult
-    static func saveOutfit(name: String, garments: [UUID], context: ModelContext) throws -> SavedOutfit {
+    static func saveOutfit(name: String, garments: [UUID], layout: [UUID: FigurePlacement] = [:], context: ModelContext) throws -> SavedOutfit {
         let ids = WearHistory.unique(garments)
         guard !ids.isEmpty else { throw SaveError.emptyOutfit }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let outfit = SavedOutfit(name: trimmed.isEmpty ? "Outfit" : trimmed, garments: ids)
+        outfit.layout = FigurePlacement.encode(layout, keeping: ids)
         context.insert(outfit)
         do { try context.save() } catch { context.rollback(); throw error }
         return outfit
     }
 
-    @MainActor static func updateOutfit(_ outfit: SavedOutfit, name: String, garments: [UUID], context: ModelContext) throws {
+    @MainActor static func updateOutfit(_ outfit: SavedOutfit, name: String, garments: [UUID], layout: [UUID: FigurePlacement] = [:],
+                                        context: ModelContext) throws {
         let ids = WearHistory.unique(garments)
         guard !ids.isEmpty else { throw SaveError.emptyOutfit }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         outfit.name = trimmed.isEmpty ? "Outfit" : trimmed
         outfit.garments = ids
+        outfit.layout = FigurePlacement.encode(layout, keeping: ids)
         do { try context.save() } catch { context.rollback(); throw error }
     }
 

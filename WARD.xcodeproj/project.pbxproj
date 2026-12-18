@@ -38,6 +38,9 @@
 		F5000000000000000000000F /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000B; };
 		F50000000000000000000010 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000D; };
 		F50000000000000000000011 /* Outfits.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000E /* Outfits.swift */; };
+		F50000000000000000000025 /* OutfitBands.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001E /* OutfitBands.swift */; };
+		F50000000000000000000026 /* OutfitBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001F /* OutfitBuilder.swift */; };
+		F50000000000000000000036 /* OutfitCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000002F /* OutfitCanvas.swift */; };
 		F50000000000000000000012 /* WearHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000F /* WearHistory.swift */; };
 		F50000000000000000000013 /* WearHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000F /* WearHistory.swift */; };
 		F50000000000000000000014 /* WardrobeChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000010 /* WardrobeChat.swift */; };
@@ -98,6 +101,9 @@
 		F4000000000000000000000C /* ReceiptCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptCapture.swift; sourceTree = "<group>"; };
 		F4000000000000000000000D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		F4000000000000000000000E /* Outfits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outfits.swift; sourceTree = "<group>"; };
+		F4000000000000000000001E /* OutfitBands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitBands.swift; sourceTree = "<group>"; };
+		F4000000000000000000001F /* OutfitBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitBuilder.swift; sourceTree = "<group>"; };
+		F4000000000000000000002F /* OutfitCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitCanvas.swift; sourceTree = "<group>"; };
 		F4000000000000000000000F /* WearHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WearHistory.swift; sourceTree = "<group>"; };
 		F40000000000000000000013 /* GarmentFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentFinder.swift; sourceTree = "<group>"; };
 		F40000000000000000000014 /* GarmentLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentLook.swift; sourceTree = "<group>"; };
@@ -161,6 +167,9 @@
 				000000000000000000000007 /* WardApp.swift */,
 				F4000000000000000000000D /* Theme.swift */,
 				F4000000000000000000000E /* Outfits.swift */,
+				F4000000000000000000001E /* OutfitBands.swift */,
+				F4000000000000000000001F /* OutfitBuilder.swift */,
+				F4000000000000000000002F /* OutfitCanvas.swift */,
 				F4000000000000000000000F /* WearHistory.swift */,
 				F40000000000000000000013 /* GarmentFinder.swift */,
 				F40000000000000000000014 /* GarmentLook.swift */,
@@ -326,6 +335,9 @@
 				000000000000000000000008 /* WardApp.swift in Sources */,
 				F50000000000000000000010 /* Theme.swift in Sources */,
 				F50000000000000000000011 /* Outfits.swift in Sources */,
+				F50000000000000000000025 /* OutfitBands.swift in Sources */,
+				F50000000000000000000026 /* OutfitBuilder.swift in Sources */,
+				F50000000000000000000036 /* OutfitCanvas.swift in Sources */,
 				F50000000000000000000012 /* WearHistory.swift in Sources */,
 				F50000000000000000000015 /* Backup.swift in Sources */,
 				F50000000000000000000017 /* ProfileView.swift in Sources */,

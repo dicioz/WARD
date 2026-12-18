@@ -28,65 +28,268 @@ extension Int {
     var timesLabel: String { self == 1 ? "1 volta" : "\(self) volte" }
 }
 
-/// I capi dell’outfit composti sullo stesso fondale.
-struct OutfitCollage: View {
-    let items: [Garment]
-    /// Se attivo, ogni capo apre la propria scheda.
-    var linked = false
+/// Dove sta un capo nella figura a manichino: dall’esterno verso l’interno, poi in basso.
+enum FigureSlot: Int, Hashable, Comparable {
+    case outer, top, layer, dress, legs, shoes, extra
 
-    var body: some View {
-        let pieces = items.composed
-        GeometryReader { space in
-            let wide = space.size.width * 0.54
-            let half = space.size.height / 2
-            HStack(spacing: 0) {
-                switch pieces.count {
-                case 0:
-                    Image(systemName: "hanger").font(.largeTitle).foregroundStyle(Color.inkSecondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case 1:
-                    piece(pieces[0])
-                case 2:
-                    piece(pieces[0])
-                    piece(pieces[1])
-                default:
-                    piece(pieces[0]).frame(width: wide)
-                    VStack(spacing: 0) {
-                        piece(pieces[1]).frame(height: half)
-                        HStack(spacing: 0) {
-                            piece(pieces[2])
-                            if pieces.count > 3 { piece(pieces[3]) }
-                        }.frame(height: half)
-                    }
-                }
-            }
+    static func < (a: FigureSlot, b: FigureSlot) -> Bool { a.rawValue < b.rawValue }
+
+    /// Larghezza sulla altezza della figura.
+    static let aspect: CGFloat = 0.8
+
+    init(_ band: OutfitBand) {
+        switch band {
+        case .outer: self = .outer
+        case .layer: self = .layer
+        case .top: self = .top
+        case .legs: self = .legs
+        case .shoes: self = .shoes
         }
-        .padding(12)
-        .aspectRatio(1.22, contentMode: .fit)
-        .overlay(alignment: .bottomTrailing) {
-            if pieces.count > 4 {
-                Text("+\(pieces.count - 4)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.inkSecondary)
-                    .padding(14).accessibilityLabel("e altri \(pieces.count - 4) capi")
-            }
-        }
-        .background(Color.backdrop)
-        .accessibilityElement(children: linked ? .contain : .ignore)
     }
 
-    @ViewBuilder private func piece(_ item: Garment) -> some View {
+    init(_ item: Garment) {
+        if let band = OutfitBand.band(name: item.name, category: item.category) { self.init(band) }
+        else { self = item.category == "Abiti" ? .dress : .extra }
+    }
+
+    var band: OutfitBand? {
+        switch self {
+        case .outer: .outer
+        case .layer: .layer
+        case .top, .dress: .top
+        case .legs: .legs
+        case .shoes: .shoes
+        case .extra: nil
+        }
+    }
+
+    var title: String { self == .dress ? "Abito" : band?.title ?? "Altro" }
+
+    /// Il riquadro del posto, in frazioni della figura: cambia secondo quali altri posti sono occupati.
+    func frame(with used: Set<FigureSlot>) -> CGRect {
+        let outer = used.contains(.outer)
+        switch self {
+        case .outer: return CGRect(x: 0.02, y: 0.05, width: 0.54, height: 0.56)
+        case .layer:
+            if outer { return CGRect(x: 0.40, y: 0.06, width: 0.48, height: 0.44) }
+            return used.contains(.top) ? CGRect(x: 0.14, y: 0.07, width: 0.52, height: 0.44)
+                                       : CGRect(x: 0.22, y: 0.05, width: 0.56, height: 0.44)
+        case .top:
+            if used.contains(.layer) { return CGRect(x: 0.52, y: 0.04, width: 0.44, height: 0.40) }
+            return outer ? CGRect(x: 0.40, y: 0.06, width: 0.48, height: 0.44)
+                         : CGRect(x: 0.22, y: 0.05, width: 0.56, height: 0.44)
+        case .dress:
+            return outer ? CGRect(x: 0.36, y: 0.06, width: 0.56, height: 0.76) : CGRect(x: 0.20, y: 0.05, width: 0.60, height: 0.78)
+        case .legs: return CGRect(x: outer ? 0.38 : 0.30, y: 0.43, width: 0.40, height: 0.46)
+        case .shoes: return CGRect(x: 0.54, y: 0.80, width: 0.40, height: 0.16)
+        case .extra: return CGRect(x: 0.04, y: 0.76, width: 0.30, height: 0.20)
+        }
+    }
+
+    /// Ordine di sovrapposizione: le gambe coprono l’orlo della maglia, le scarpe l’orlo dei pantaloni.
+    var layer: Double {
+        switch self {
+        case .outer: 0
+        case .top: 1
+        case .layer, .dress: 2
+        case .legs: 3
+        case .shoes: 4
+        case .extra: 5
+        }
+    }
+}
+
+extension FigurePlacement {
+    /// La posizione di partenza di un capo lasciato nel suo posto automatico.
+    init(slot frame: CGRect, z: Double) {
+        x = frame.midX
+        y = frame.midY
+        width = frame.width
+        ratio = frame.width > 0 ? frame.height / (frame.width * FigureSlot.aspect) : 1
+        rotation = 0
+        self.z = z
+    }
+}
+
+/// L’outfit composto come una persona vestita: ogni capo al suo posto, sullo stesso fondale.
+struct OutfitFigure: View {
+    let items: [Garment]
+    /// Posti vuoti da mostrare tratteggiati, per esempio le fasce spente del costruttore.
+    var placeholders: [FigureSlot] = []
+    var highlight: FigureSlot?
+    /// Se attivo, ogni capo apre la propria scheda.
+    var linked = false
+    /// Capi spostati a mano: stanno dove li ha messi l’utente invece che nel loro posto.
+    var custom: [UUID: FigurePlacement] = [:]
+    /// Se c’è, toccare un capo o un posto vuoto lo sceglie.
+    var select: ((FigureSlot) -> Void)?
+
+    /// Un capo per posto, nell’ordine in cui arrivano; gli altri restano fuori dalla figura.
+    struct Placement: Identifiable {
+        let slot: FigureSlot
+        let item: Garment
+        var id: UUID { item.uuid }
+    }
+
+    static func arrange(_ items: [Garment]) -> [Placement] {
+        var taken = Set<FigureSlot>()
+        return items.compactMap { item in
+            let slot = FigureSlot(item)
+            return taken.insert(slot).inserted ? Placement(slot: slot, item: item) : nil
+        }
+    }
+
+    /// La posizione di ogni capo come appare ora: quella scelta a mano se c’è, altrimenti il posto automatico.
+    /// I capi senza posto (due nello stesso) partono in basso a sinistra, un po’ sfalsati, per poterli spostare.
+    static func layout(of items: [Garment], placeholders: [FigureSlot] = [], custom: [UUID: FigurePlacement] = [:]) -> [UUID: FigurePlacement] {
+        let placed = arrange(items)
+        let used = Set(placed.map(\.slot)).union(placeholders)
+        var result: [UUID: FigurePlacement] = [:]
+        for entry in placed { result[entry.id] = FigurePlacement(slot: entry.slot.frame(with: used), z: entry.slot.layer) }
+        var spare = 0.0
+        for item in items where result[item.uuid] == nil {
+            var start = FigurePlacement(slot: FigureSlot.extra.frame(with: used), z: FigureSlot.extra.layer + 1 + spare)
+            start.x += 0.05 * spare
+            start.y -= 0.05 * spare
+            result[item.uuid] = start
+            spare += 1
+        }
+        for (id, placement) in custom where result[id] != nil { result[id] = placement }
+        return result
+    }
+
+    var body: some View {
+        let all = Self.arrange(items)
+        let moved = items.filter { custom[$0.uuid] != nil }
+        let placed = all.filter { custom[$0.id] == nil }
+        let empty = placeholders.filter { slot in !all.contains { $0.slot == slot } }
+        let used = Set(all.map(\.slot)).union(empty)
+        let left = items.count - placed.count - moved.count
+        // Il contorno va sul capo spostato, se il posto evidenziato è il suo.
+        let movedHighlight = moved.first { FigureSlot($0) == highlight }?.uuid
+        Color.clear
+            .aspectRatio(FigureSlot.aspect, contentMode: .fit)
+            .overlay {
+                GeometryReader { space in
+                    let size = space.size
+                    ZStack {
+                        if items.isEmpty, empty.isEmpty {
+                            Image(systemName: "hanger").font(.largeTitle).foregroundStyle(Color.inkSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        ForEach(empty, id: \.self) { slot in
+                            place(blank(slot), slot.frame(with: used), in: size).zIndex(slot.layer)
+                        }
+                        ForEach(placed) { entry in
+                            place(piece(entry.item, slot: entry.slot), entry.slot.frame(with: used), in: size).zIndex(entry.slot.layer)
+                        }
+                        ForEach(moved) { item in
+                            if let spot = custom[item.uuid] {
+                                let box = spot.size(in: size)
+                                piece(item, slot: FigureSlot(item))
+                                    .frame(width: box.width, height: box.height)
+                                    .overlay {
+                                        if item.uuid == movedHighlight {
+                                            RoundedRectangle(cornerRadius: 12).strokeBorder(Color.loden, lineWidth: 2.5)
+                                                .padding(-4).allowsHitTesting(false).accessibilityHidden(true)
+                                        }
+                                    }
+                                    .rotationEffect(.degrees(spot.rotation))
+                                    .position(x: spot.x * size.width, y: spot.y * size.height)
+                                    .zIndex(spot.z)
+                            }
+                        }
+                        if let highlight, movedHighlight == nil, used.contains(highlight), placed.contains(where: { $0.slot == highlight }) || empty.contains(highlight) {
+                            place(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.loden, lineWidth: 2.5),
+                                  highlight.frame(with: used).insetBy(dx: -0.01, dy: -0.01), in: size)
+                                .zIndex(100).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }.frame(width: size.width, height: size.height)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if left > 0 {
+                    Text("+\(left)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.inkSecondary)
+                        .padding(4).accessibilityLabel("e altri \(left) capi")
+                }
+            }
+            .accessibilityElement(children: linked || select != nil ? .contain : .ignore)
+            .accessibilityLabel(items.map(\.title).joined(separator: ", "))
+    }
+
+    private func place(_ content: some View, _ unit: CGRect, in size: CGSize) -> some View {
+        content
+            .frame(width: unit.width * size.width, height: unit.height * size.height)
+            .position(x: unit.midX * size.width, y: unit.midY * size.height)
+    }
+
+    @ViewBuilder private func piece(_ item: Garment, slot: FigureSlot) -> some View {
         if linked {
-            NavigationLink { Detail(item: item) } label: { photo(item) }
+            NavigationLink { Detail(item: item) } label: { FigurePhoto(item: item) }
                 .buttonStyle(TileButtonStyle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(item.title)
                 .accessibilityAddTraits(.isButton)
-        } else { photo(item) }
+        } else if let select {
+            Button { select(slot) } label: { FigurePhoto(item: item) }
+                .buttonStyle(TileButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(slot.title): \(item.title)")
+                .accessibilityAddTraits(slot == highlight ? [.isButton, .isSelected] : .isButton)
+        } else { FigurePhoto(item: item) }
     }
 
-    private func photo(_ item: Garment) -> some View {
-        StoredPhoto(path: item.cover, thumbnail: true, fill: !item.showsCutout)
-            .clipShape(.rect(cornerRadius: item.showsCutout ? 0 : 14))
-            .padding(7)
+    private func blank(_ slot: FigureSlot) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        let label = VStack(spacing: 4) {
+            Image(systemName: "plus").font(.body.weight(.semibold))
+            Text(slot.title).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(Color.inkSecondary).padding(6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.surface.opacity(0.35), in: shape)
+        .overlay { shape.strokeBorder(Color.inkSecondary.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
+        return Group {
+            if let select {
+                Button { select(slot) } label: { label.contentShape(shape) }
+                    .buttonStyle(TileButtonStyle())
+                    .accessibilityLabel("Aggiungi \(slot.title.lowercased())")
+            } else { label.accessibilityHidden(true) }
+        }
+    }
+}
+
+/// La foto di un capo nella figura: il ritaglio con l’ombra, altrimenti la foto arrotondata.
+struct FigurePhoto: View {
+    let item: Garment
+    var thumbnail = true
+
+    var body: some View {
+        if item.hasPhoto {
+            StoredPhoto(path: item.cover, thumbnail: thumbnail, fill: !item.showsCutout)
+                .clipShape(.rect(cornerRadius: item.showsCutout ? 0 : 10))
+                .garmentShadow(item.showsCutout, radius: 5)
+        } else {
+            Image(systemName: "hanger").font(.title2).foregroundStyle(Color.inkSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.surface.opacity(0.6), in: .rect(cornerRadius: 10))
+        }
+    }
+}
+
+/// La figura su un fondale largo quanto lo schermo, per diario, consigli e scheda dell’outfit.
+struct OutfitCollage: View {
+    let items: [Garment]
+    var linked = false
+    var height: CGFloat = 340
+    var custom: [UUID: FigurePlacement] = [:]
+
+    var body: some View {
+        OutfitFigure(items: items, linked: linked, custom: custom)
+            .frame(maxHeight: height)
+            .padding(.horizontal, 24).padding(.vertical, 16)
+            .frame(maxWidth: .infinity)
+            .background(Color.backdrop)
     }
 }
 
@@ -94,6 +297,7 @@ struct OutfitCollage: View {
 struct OutfitActions: View {
     let garments: [UUID]
     let suggestedName: String
+    var layout: [UUID: FigurePlacement] = [:]
     @Query private var outfits: [SavedOutfit]
     @Query private var entries: [WearEntry]
     @Environment(\.modelContext) private var context
@@ -118,7 +322,7 @@ struct OutfitActions: View {
             TextField("Nome", text: $name)
             Button("Annulla", role: .cancel) {}
             Button("Salva") {
-                do { try Archive.saveOutfit(name: name, garments: garments, context: context) }
+                do { try Archive.saveOutfit(name: name, garments: garments, layout: layout, context: context) }
                 catch { failure = "Outfit non salvato" }
             }
         }
@@ -148,39 +352,46 @@ struct SavedOutfitsView: View {
     @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
     @Query private var entries: [WearEntry]
     @Environment(\.modelContext) private var context
-    @State private var creating = false
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var composing = false
     @State private var failure: String?
     @Namespace private var zoom
+
+    private var columns: [GridItem] {
+        // Con il testo molto grande ogni outfit prende tutta la larghezza, come i capi.
+        type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.adaptive(minimum: 145), spacing: Metrics.gridGap, alignment: .top)]
+    }
 
     var body: some View {
         ScrollView {
             let records = entries.map(\.record)
             let garments = items.byID
-            LazyVStack(alignment: .leading, spacing: 28) {
-                ForEach(outfits) { outfit in
-                    NavigationLink {
-                        SavedOutfitDetail(outfit: outfit).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
-                    } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            OutfitCollage(items: garments.resolving(outfit.garments))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(outfit.name).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
-                                let worn = WearHistory.count(outfit: outfit.uuid, in: records)
-                                Text(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
-                                    .font(.subheadline).foregroundStyle(Color.inkSecondary)
+            VStack(spacing: 16) {
+                if !outfits.isEmpty {
+                    PrimaryAction(title: "Componi un outfit", systemImage: "plus") { composing = true }
+                        .disabled(items.isEmpty)
+                        .accessibilityIdentifier("outfits.builder")
+                        .padding(.horizontal, Metrics.margin)
+                }
+                LazyVGrid(columns: columns, spacing: 20) {
+                    ForEach(outfits) { outfit in
+                        NavigationLink {
+                            SavedOutfitDetail(outfit: outfit).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
+                        } label: {
+                            OutfitCard(name: outfit.name, pieces: garments.resolving(outfit.garments),
+                                       worn: WearHistory.count(outfit: outfit.uuid, in: records), custom: outfit.placements)
+                        }
+                        .buttonStyle(TileButtonStyle())
+                        .matchedTransitionSource(id: outfit.uuid, in: zoom)
+                        .contextMenu {
+                            Button("Elimina outfit", systemImage: "trash", role: .destructive) {
+                                do { try Archive.deleteOutfit(outfit, context: context) } catch { failure = "Eliminazione non riuscita" }
                             }
-                            .multilineTextAlignment(.leading)
-                            .padding(.horizontal, Metrics.margin).padding(.top, 12)
-                        }.accessibilityElement(children: .combine)
-                    }
-                    .buttonStyle(TileButtonStyle())
-                    .matchedTransitionSource(id: outfit.uuid, in: zoom)
-                    .contextMenu {
-                        Button("Elimina outfit", systemImage: "trash", role: .destructive) {
-                            do { try Archive.deleteOutfit(outfit, context: context) } catch { failure = "Eliminazione non riuscita" }
                         }
                     }
-                }
+                }.padding(.horizontal, Metrics.gridGap)
             }.padding(.top, 8).padding(.bottom, 24)
         }
         .background(Color.surface)
@@ -194,18 +405,44 @@ struct SavedOutfitsView: View {
                          : "Abbina i tuoi capi, oppure salva un outfit proposto in Consigli.")
                 } actions: {
                     if items.isEmpty { Button("Aggiungi un capo", action: add).buttonStyle(.bordered) }
-                    else { Button("Crea un outfit") { creating = true }.buttonStyle(.bordered) }
+                    else {
+                        Button("Componi un outfit") { composing = true }.buttonStyle(.bordered)
+                            .accessibilityIdentifier("outfits.builder")
+                    }
                 }
             }
         }
         .navigationTitle("Outfit")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Crea outfit", systemImage: "plus") { creating = true }.disabled(items.isEmpty)
-            }
-        }
-        .sheet(isPresented: $creating) { OutfitEditor(outfit: nil) }
+        .navigationDestination(isPresented: $composing) { OutfitBuilder() }
         .failureAlert($failure)
+    }
+}
+
+/// Scheda arrotondata di un outfit salvato, gemella di quella dei capi.
+struct OutfitCard: View {
+    let name: String
+    let pieces: [Garment]
+    let worn: Int
+    var custom: [UUID: FigurePlacement] = [:]
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Color.clear
+                .aspectRatio(type.isAccessibilitySize ? 1 : 0.76, contentMode: .fit)
+                .overlay { OutfitFigure(items: pieces, custom: custom).padding(10) }
+                .background(Color.backdrop)
+                .clipShape(.rect(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                Text(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
+                    .font(.footnote).foregroundStyle(Color.inkSecondary)
+            }
+            .lineLimit(type.isAccessibilitySize ? nil : 1)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 4)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -233,7 +470,7 @@ struct SavedOutfitDetail: View {
         let wornToday = WearHistory.covers(outfit.garments, on: .now, in: entries.map(\.record))
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                OutfitCollage(items: pieces).padding(.top, 96).background(Color.backdrop)
+                OutfitCollage(items: pieces, height: 420, custom: outfit.placements).padding(.top, 96).background(Color.backdrop)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(outfit.name).font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(days.isEmpty ? "Mai indossato" : "Indossato \(days.count.timesLabel)")
@@ -273,7 +510,7 @@ struct SavedOutfitDetail: View {
                 }
             }
         }
-        .sheet(isPresented: $editing) { OutfitEditor(outfit: outfit) }
+        .sheet(isPresented: $editing) { NavigationStack { OutfitBuilder(outfit: outfit) } }
         .alert("Eliminare questo outfit?", isPresented: $confirm) {
             Button("Elimina", role: .destructive) {
                 do { try Archive.deleteOutfit(outfit, context: context); dismiss() } catch { failure = "Eliminazione non riuscita" }
@@ -281,56 +518,6 @@ struct SavedOutfitDetail: View {
             Button("Annulla", role: .cancel) {}
         } message: { Text("I capi e le giornate del diario restano.") }
         .failureAlert($failure)
-    }
-}
-
-struct OutfitEditor: View {
-    let outfit: SavedOutfit?
-    @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
-    @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var selection: [UUID]
-    @State private var failure: String?
-
-    init(outfit: SavedOutfit?) {
-        self.outfit = outfit
-        _name = State(initialValue: outfit?.name ?? "")
-        _selection = State(initialValue: outfit?.garments ?? [])
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !selection.isEmpty { OutfitCollage(items: items.resolving(selection)) }
-                    TextField("Nome dell’outfit", text: $name)
-                        .font(.title3.weight(.semibold)).submitLabel(.done)
-                        .padding(.horizontal, Metrics.margin).frame(minHeight: 56)
-                    GarmentChoice(items: items, selection: $selection)
-                }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .animation(.snappy, value: selection)
-            .navigationTitle(outfit == nil ? "Nuovo outfit" : "Modifica outfit").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Salva", action: save).disabled(selection.isEmpty) }
-            }
-            .failureAlert($failure)
-        }
-    }
-
-    private func save() {
-        let title = name.trimmed.isEmpty ? WearHistory.suggestedName(items.resolving(selection).map(\.title)) : name
-        do {
-            if let outfit {
-                try Archive.updateOutfit(outfit, name: title, garments: selection, context: context)
-            } else {
-                try Archive.saveOutfit(name: title, garments: selection, context: context)
-            }
-            dismiss()
-        } catch { failure = "Outfit non salvato" }
     }
 }
 
@@ -524,7 +711,8 @@ struct WearDiaryView: View {
                         Button("Togli dal diario", systemImage: "trash") { removing = entry }
                             .labelStyle(.iconOnly).foregroundStyle(Color.inkSecondary).frame(width: 44, height: 44).contentShape(.rect)
                     }.padding(.leading, Metrics.margin).padding(.trailing, 8)
-                    OutfitCollage(items: pieces, linked: true)
+                    OutfitCollage(items: pieces, linked: true,
+                                  custom: outfits.first { $0.uuid == entry.outfit && WearHistory.sameOutfit($0.garments, entry.garments) }?.placements ?? [:])
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
