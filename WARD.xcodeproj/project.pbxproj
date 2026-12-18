@@ -1,0 +1,517 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000002 /* Acquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* Acquisition.swift */; };
+		000000000000000000000004 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* Archive.swift */; };
+		000000000000000000000006 /* Imaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* Imaging.swift */; };
+		000000000000000000000008 /* WardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* WardApp.swift */; };
+		00000000000000000000000A /* Wardrobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* Wardrobe.swift */; };
+		000000000000000000000015 /* WardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000014 /* WardUITests.swift */; };
+		F00000000000000000000002 = {isa = PBXBuildFile; fileRef = F00000000000000000000000; };
+		F10000000000000000000002 = {isa = PBXBuildFile; fileRef = F10000000000000000000000; };
+		F00000000000000000000003 = {isa = PBXBuildFile; fileRef = F00000000000000000000000; };
+		F10000000000000000000003 = {isa = PBXBuildFile; fileRef = F10000000000000000000000; };
+		F00000000000000000000004 = {isa = PBXBuildFile; fileRef = F00000000000000000000001; };
+		F20000000000000000000000 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* Archive.swift */; };
+		F30000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000000 /* Assets.xcassets */; };
+		F50000000000000000000000 /* OutfitEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000000; };
+		F50000000000000000000001 /* WeatherSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001; };
+		F50000000000000000000002 /* OutfitQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002; };
+		F50000000000000000000003 /* WeatherSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003; };
+		F50000000000000000000004 /* AskedOutfits.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000004; };
+		F50000000000000000000005 /* WardrobeAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000005; };
+		F50000000000000000000006 /* OpenMeteo.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000006; };
+		F50000000000000000000007 /* OutfitDialogue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000007; };
+		F50000000000000000000008 /* LocalOutfitModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000008; };
+		F50000000000000000000009 /* ForegroundMatte.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000009; };
+		F5000000000000000000000A /* ForegroundMatte.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000009; };
+		F5000000000000000000000B /* Fields.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000A; };
+		F5000000000000000000000C /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000B; };
+		F5000000000000000000000D /* ReceiptCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000C; };
+		F5000000000000000000000E /* Fields.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000A; };
+		F5000000000000000000000F /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000B; };
+		F50000000000000000000010 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000D; };
+		F50000000000000000000011 /* Outfits.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000E /* Outfits.swift */; };
+		F50000000000000000000012 /* WearHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000F /* WearHistory.swift */; };
+		F50000000000000000000013 /* WearHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000000F /* WearHistory.swift */; };
+		F50000000000000000000014 /* WardrobeChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000010 /* WardrobeChat.swift */; };
+		F50000000000000000000015 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000011 /* Backup.swift */; };
+		F50000000000000000000016 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000011 /* Backup.swift */; };
+		F50000000000000000000017 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000012 /* ProfileView.swift */; };
+		F50000000000000000000018 /* GarmentFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000013 /* GarmentFinder.swift */; };
+		F50000000000000000000019 /* GarmentFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000013 /* GarmentFinder.swift */; };
+		F5000000000000000000001A /* GarmentLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000014 /* GarmentLook.swift */; };
+		F5000000000000000000001B /* GarmentLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000014 /* GarmentLook.swift */; };
+		F5000000000000000000001C /* CutoutEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000015 /* CutoutEditor.swift */; };
+		F5000000000000000000001D /* BatchReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000016 /* BatchReview.swift */; };
+		F5000000000000000000001E /* Purchase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000017 /* Purchase.swift */; };
+		F5000000000000000000001F /* OrderMail.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000018 /* OrderMail.swift */; };
+		F50000000000000000000020 /* PurchaseImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000019 /* PurchaseImport.swift */; };
+		F50000000000000000000021 /* PurchaseScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001A /* PurchaseScan.swift */; };
+		F50000000000000000000022 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001B /* Onboarding.swift */; };
+		F50000000000000000000023 /* SampleWardrobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001C /* SampleWardrobe.swift */; };
+		F50000000000000000000024 /* SampleWardrobeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000000000000000000001D /* SampleWardrobeView.swift */; };
+		F30000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000002 /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000025 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000024 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000013;
+			remoteInfo = WARD;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* Acquisition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Acquisition.swift; sourceTree = "<group>"; };
+		000000000000000000000003 /* Archive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Archive.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* Imaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Imaging.swift; sourceTree = "<group>"; };
+		000000000000000000000007 /* WardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardApp.swift; sourceTree = "<group>"; };
+		000000000000000000000009 /* Wardrobe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wardrobe.swift; sourceTree = "<group>"; };
+		00000000000000000000000C /* WARD.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WARD.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000014 /* WardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardUITests.swift; sourceTree = "<group>"; };
+		000000000000000000000017 /* WardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Foreground.swift; sourceTree = "<group>"; };
+		F10000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentLabel.swift; sourceTree = "<group>"; };
+		F00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "Verification/maglia-test.jpg"; sourceTree = SOURCE_ROOT; };
+		F30000000000000000000000 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F40000000000000000000000 /* OutfitEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitEngine.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* WeatherSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSettings.swift; sourceTree = "<group>"; };
+		F40000000000000000000002 /* OutfitQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitQuery.swift; sourceTree = "<group>"; };
+		F40000000000000000000003 /* WeatherSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSlot.swift; sourceTree = "<group>"; };
+		F40000000000000000000004 /* AskedOutfits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskedOutfits.swift; sourceTree = "<group>"; };
+		F40000000000000000000005 /* WardrobeAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardrobeAssistantView.swift; sourceTree = "<group>"; };
+		F40000000000000000000006 /* OpenMeteo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenMeteo.swift; sourceTree = "<group>"; };
+		F40000000000000000000007 /* OutfitDialogue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitDialogue.swift; sourceTree = "<group>"; };
+		F40000000000000000000008 /* LocalOutfitModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalOutfitModel.swift; sourceTree = "<group>"; };
+		F40000000000000000000009 /* ForegroundMatte.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForegroundMatte.swift; sourceTree = "<group>"; };
+		F4000000000000000000000A /* Fields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fields.swift; sourceTree = "<group>"; };
+		F4000000000000000000000B /* Receipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receipt.swift; sourceTree = "<group>"; };
+		F4000000000000000000000C /* ReceiptCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptCapture.swift; sourceTree = "<group>"; };
+		F4000000000000000000000D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F4000000000000000000000E /* Outfits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outfits.swift; sourceTree = "<group>"; };
+		F4000000000000000000000F /* WearHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WearHistory.swift; sourceTree = "<group>"; };
+		F40000000000000000000013 /* GarmentFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentFinder.swift; sourceTree = "<group>"; };
+		F40000000000000000000014 /* GarmentLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentLook.swift; sourceTree = "<group>"; };
+		F40000000000000000000015 /* CutoutEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CutoutEditor.swift; sourceTree = "<group>"; };
+		F40000000000000000000016 /* BatchReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchReview.swift; sourceTree = "<group>"; };
+		F40000000000000000000017 /* Purchase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchase.swift; sourceTree = "<group>"; };
+		F40000000000000000000018 /* OrderMail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderMail.swift; sourceTree = "<group>"; };
+		F4000000000000000000001B /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
+		F4000000000000000000001C /* SampleWardrobe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleWardrobe.swift; sourceTree = "<group>"; };
+		F4000000000000000000001D /* SampleWardrobeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleWardrobeView.swift; sourceTree = "<group>"; };
+		F40000000000000000000019 /* PurchaseImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseImport.swift; sourceTree = "<group>"; };
+		F4000000000000000000001A /* PurchaseScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseScan.swift; sourceTree = "<group>"; };
+		F40000000000000000000010 /* WardrobeChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardrobeChat.swift; sourceTree = "<group>"; };
+		F40000000000000000000011 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
+		F40000000000000000000012 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		F30000000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		00000000000000000000000E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000019 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		00000000000000000000000B /* Ward */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* Acquisition.swift */,
+				F40000000000000000000001 /* WeatherSettings.swift */,
+				F40000000000000000000002 /* OutfitQuery.swift */,
+				F40000000000000000000003 /* WeatherSlot.swift */,
+				F40000000000000000000004 /* AskedOutfits.swift */,
+				F40000000000000000000005 /* WardrobeAssistantView.swift */,
+				F40000000000000000000006 /* OpenMeteo.swift */,
+				F40000000000000000000007 /* OutfitDialogue.swift */,
+				F40000000000000000000008 /* LocalOutfitModel.swift */,
+				F40000000000000000000010 /* WardrobeChat.swift */,
+				F40000000000000000000000 /* OutfitEngine.swift */,
+				F30000000000000000000000 /* Assets.xcassets */,
+				F30000000000000000000002 /* PrivacyInfo.xcprivacy */,
+				000000000000000000000003 /* Archive.swift */,
+				000000000000000000000005 /* Imaging.swift */,
+				F00000000000000000000000,
+				F40000000000000000000009 /* ForegroundMatte.swift */,
+				F4000000000000000000000A /* Fields.swift */,
+				F4000000000000000000000B /* Receipt.swift */,
+				F4000000000000000000000C /* ReceiptCapture.swift */,
+				F10000000000000000000000,
+				000000000000000000000007 /* WardApp.swift */,
+				F4000000000000000000000D /* Theme.swift */,
+				F4000000000000000000000E /* Outfits.swift */,
+				F4000000000000000000000F /* WearHistory.swift */,
+				F40000000000000000000013 /* GarmentFinder.swift */,
+				F40000000000000000000014 /* GarmentLook.swift */,
+				F40000000000000000000015 /* CutoutEditor.swift */,
+				F40000000000000000000016 /* BatchReview.swift */,
+				F40000000000000000000017 /* Purchase.swift */,
+				F40000000000000000000018 /* OrderMail.swift */,
+				F40000000000000000000019 /* PurchaseImport.swift */,
+				F4000000000000000000001D /* SampleWardrobeView.swift */,
+				F4000000000000000000001C /* SampleWardrobe.swift */,
+				F4000000000000000000001B /* Onboarding.swift */,
+				F4000000000000000000001A /* PurchaseScan.swift */,
+				F40000000000000000000011 /* Backup.swift */,
+				F40000000000000000000012 /* ProfileView.swift */,
+				000000000000000000000009 /* Wardrobe.swift */,
+			);
+			path = Ward;
+			sourceTree = "<group>";
+		};
+		000000000000000000000016 /* WardUITests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000014 /* WardUITests.swift */,
+				F00000000000000000000001,
+			);
+			path = WardUITests;
+			sourceTree = "<group>";
+		};
+		00000000000000000000001F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000C /* WARD.app */,
+				000000000000000000000017 /* WardUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000020 /* WARD */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000B /* Ward */,
+				000000000000000000000016 /* WardUITests */,
+				00000000000000000000001F /* Products */,
+			);
+			name = WARD;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000013 /* WARD */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000012 /* Build configuration list for PBXNativeTarget "WARD" */;
+			buildPhases = (
+				00000000000000000000000D /* Sources */,
+				00000000000000000000000E /* Frameworks */,
+				00000000000000000000000F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WARD;
+			productName = WARD;
+			productReference = 00000000000000000000000C /* WARD.app */;
+			productType = "com.apple.product-type.application";
+		};
+		00000000000000000000001E /* WardUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000001D /* Build configuration list for PBXNativeTarget "WardUITests" */;
+			buildPhases = (
+				000000000000000000000018 /* Sources */,
+				000000000000000000000019 /* Frameworks */,
+				00000000000000000000001A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000026 /* PBXTargetDependency */,
+			);
+			name = WardUITests;
+			productName = WardUITests;
+			productReference = 000000000000000000000017 /* WardUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000024 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					00000000000000000000001E = {
+						TestTargetID = 000000000000000000000013;
+					};
+				};
+			};
+			buildConfigurationList = 000000000000000000000023 /* Build configuration list for PBXProject "WARD" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = it;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				it,
+				Base,
+			);
+			mainGroup = 000000000000000000000020 /* WARD */;
+			productRefGroup = 00000000000000000000001F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000013 /* WARD */,
+				00000000000000000000001E /* WardUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00000000000000000000000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F30000000000000000000001 /* Assets.xcassets in Resources */,
+				F30000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F00000000000000000000004,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00000000000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000002 /* Acquisition.swift in Sources */,
+				F50000000000000000000001 /* WeatherSettings.swift in Sources */,
+				F50000000000000000000002 /* OutfitQuery.swift in Sources */,
+				F50000000000000000000003 /* WeatherSlot.swift in Sources */,
+				F50000000000000000000004 /* AskedOutfits.swift in Sources */,
+				F50000000000000000000005 /* WardrobeAssistantView.swift in Sources */,
+				F50000000000000000000006 /* OpenMeteo.swift in Sources */,
+				F50000000000000000000007 /* OutfitDialogue.swift in Sources */,
+				F50000000000000000000008 /* LocalOutfitModel.swift in Sources */,
+				F50000000000000000000014 /* WardrobeChat.swift in Sources */,
+				F50000000000000000000000 /* OutfitEngine.swift in Sources */,
+				000000000000000000000004 /* Archive.swift in Sources */,
+				000000000000000000000006 /* Imaging.swift in Sources */,
+				F00000000000000000000002,
+				F50000000000000000000009 /* ForegroundMatte.swift in Sources */,
+				F5000000000000000000000B /* Fields.swift in Sources */,
+				F5000000000000000000000C /* Receipt.swift in Sources */,
+				F5000000000000000000000D /* ReceiptCapture.swift in Sources */,
+				F10000000000000000000002,
+				000000000000000000000008 /* WardApp.swift in Sources */,
+				F50000000000000000000010 /* Theme.swift in Sources */,
+				F50000000000000000000011 /* Outfits.swift in Sources */,
+				F50000000000000000000012 /* WearHistory.swift in Sources */,
+				F50000000000000000000015 /* Backup.swift in Sources */,
+				F50000000000000000000017 /* ProfileView.swift in Sources */,
+				F50000000000000000000018 /* GarmentFinder.swift in Sources */,
+				F5000000000000000000001A /* GarmentLook.swift in Sources */,
+				F5000000000000000000001C /* CutoutEditor.swift in Sources */,
+				F5000000000000000000001D /* BatchReview.swift in Sources */,
+				F5000000000000000000001E /* Purchase.swift in Sources */,
+				F5000000000000000000001F /* OrderMail.swift in Sources */,
+				F50000000000000000000020 /* PurchaseImport.swift in Sources */,
+				F50000000000000000000024 /* SampleWardrobeView.swift in Sources */,
+				F50000000000000000000023 /* SampleWardrobe.swift in Sources */,
+				F50000000000000000000022 /* Onboarding.swift in Sources */,
+				F50000000000000000000021 /* PurchaseScan.swift in Sources */,
+				00000000000000000000000A /* Wardrobe.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000018 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000015 /* WardUITests.swift in Sources */,
+				F00000000000000000000003,
+				F5000000000000000000000A /* ForegroundMatte.swift in Sources */,
+				F5000000000000000000000E /* Fields.swift in Sources */,
+				F5000000000000000000000F /* Receipt.swift in Sources */,
+				F10000000000000000000003,
+				F20000000000000000000000 /* Archive.swift in Sources */,
+				F50000000000000000000013 /* WearHistory.swift in Sources */,
+				F50000000000000000000016 /* Backup.swift in Sources */,
+				F50000000000000000000019 /* GarmentFinder.swift in Sources */,
+				F5000000000000000000001B /* GarmentLook.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000026 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000013 /* WARD */;
+			targetProxy = 000000000000000000000025 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U3X6LKPLMU;
+				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "WARD-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = WARD.;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "WARD. usa la posizione approssimativa per adattare gli outfit al meteo. Se attivi il meteo in tempo reale la invia a Open-Meteo per ricevere le previsioni.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "WARD. usa la fotocamera per fotografare capi ed etichette e per leggere gli scontrini. Le immagini restano sul tuo iPhone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.ward.guardaroba;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		000000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U3X6LKPLMU;
+				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "WARD-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = WARD.;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "WARD. usa la posizione approssimativa per adattare gli outfit al meteo. Se attivi il meteo in tempo reale la invia a Open-Meteo per ricevere le previsioni.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "WARD. usa la fotocamera per fotografare capi ed etichette e per leggere gli scontrini. Le immagini restano sul tuo iPhone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.ward.guardaroba;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		00000000000000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.ward.guardaroba.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WARD;
+			};
+			name = Debug;
+		};
+		00000000000000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.ward.guardaroba.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WARD;
+			};
+			name = Release;
+		};
+		000000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000012 /* Build configuration list for PBXNativeTarget "WARD" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000010 /* Debug */,
+				000000000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000001D /* Build configuration list for PBXNativeTarget "WardUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001B /* Debug */,
+				00000000000000000000001C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000023 /* Build configuration list for PBXProject "WARD" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000021 /* Debug */,
+				000000000000000000000022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000024 /* Project object */;
+}
