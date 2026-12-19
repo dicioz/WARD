@@ -386,8 +386,12 @@ final class WardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 capo"].exists)
         app.terminate()
         app.launch()
+        // La ricerca si apre dalla lente della testata.
+        let toggle = app.buttons["wardrobe.searchToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15))
+        toggle.tap()
         let search = app.textFields["wardrobe.search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("inesistente\n")
         XCTAssertTrue(app.staticTexts["Nessun capo trovato"].waitForExistence(timeout: 5))
@@ -422,7 +426,7 @@ final class WardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Armadio di esempio"].waitForExistence(timeout: 10))
         app.buttons["sample.remove"].tap()
         XCTAssertTrue(app.staticTexts[empty].waitForExistence(timeout: 5))
-        app.buttons["Profilo"].tap()
+        app.buttons["Profilo"].firstMatch.tap()
         app.buttons["profile.replay"].tap()
         XCTAssertTrue(app.staticTexts["Il tuo guardaroba, in ordine."].waitForExistence(timeout: 10))
         app.buttons["presentation.skip"].tap()
@@ -439,7 +443,7 @@ final class WardUITests: XCTestCase {
             }
             XCTAssertTrue(app.buttons["Aggiungi"].isHittable)
             // Il profilo è sempre un pulsante in testata: cerchio con l’iniziale, o sagoma a guardaroba vuoto.
-            app.buttons["Profilo"].tap()
+            app.buttons["Profilo"].firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Profilo"].waitForExistence(timeout: 5))
             app.buttons["Chiudi"].tap()
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UIKit
 
 // Carta calda e inchiostro: il colore lo portano i capi.
@@ -10,7 +11,7 @@ extension Color {
     static let backdrop = Color(uiColor: Palette.backdrop)
     static let ink = Color(uiColor: Palette.ink)
     static let inkSecondary = Color(uiColor: Palette.inkSecondary)
-    /// Unico accento: il verde oliva dell’icona.
+    /// Unico accento: la terracotta della rivista (il nome resta quello dell’accento storico).
     static let loden = Color(uiColor: Palette.loden)
     /// Testo e simboli sopra all’accento pieno.
     static let onLoden = Color(uiColor: Palette.onLoden)
@@ -18,6 +19,8 @@ extension Color {
     static let signal = Color(uiColor: Palette.signal)
     /// Segmento attivo dei controlli segmentati, sopra al fondale.
     static let segmentActive = Color(uiColor: Palette.segmentActive)
+    /// Schede chiare in rilievo sulla carta.
+    static let card = Color(uiColor: Palette.card)
     /// Velo che scalda il vetro di barre e pulsanti tondi.
     static let paper = Color(uiColor: Palette.surface).opacity(0.35)
 }
@@ -28,8 +31,11 @@ enum Palette {
     static let backdrop = adaptive(light: 0xE8E1D5, dark: 0x2A2722, lightContrast: 0xDDD4C5, darkContrast: 0x1E1B17)
     static let ink = adaptive(light: 0x1F1C17, dark: 0xF3EEE6, lightContrast: 0x000000, darkContrast: 0xFFFFFF)
     static let inkSecondary = adaptive(light: 0x6E665B, dark: 0xB5AC9F, lightContrast: 0x4E473E, darkContrast: 0xDAD2C6)
-    static let loden = adaptive(light: 0x3C4A2C, dark: 0xC3D1A8, lightContrast: 0x27331A, darkContrast: 0xDCE8C4)
-    static let onLoden = adaptive(light: 0xFFFFFF, dark: 0x1A2112)
+    /// Terracotta: 6,2:1 col bianco e 5,4:1 sulla carta in chiaro, 7:1 sul nero caldo in scuro.
+    static let loden = adaptive(light: 0x9A4A2B, dark: 0xE08A64, lightContrast: 0x7A3519, darkContrast: 0xF0A47F)
+    static let onLoden = adaptive(light: 0xFFFFFF, dark: 0x2A140C)
+    /// Schede chiare in rilievo sulla carta, come la scheda "Oggi" del diario e le capsule "N volte".
+    static let card = adaptive(light: 0xFFFFFF, dark: 0x24211D)
     static let signal = adaptive(light: 0xB84F12, dark: 0xF08A48, lightContrast: 0x9A3F08, darkContrast: 0xFFAB75)
     static let segmentActive = adaptive(light: 0xFBF8F3, dark: 0x45403A)
 
@@ -137,6 +143,151 @@ struct PageTitle: View {
     }
 }
 
+/// Riga piccola in maiuscolo spaziato, sotto ai titoli: stagione, "● 2 da completare", "Look 04 di 12".
+struct Overline: View {
+    let text: String
+    var color = Color.inkSecondary
+    init(_ text: String, color: Color = .inkSecondary) { self.text = text; self.color = color }
+
+    var body: some View {
+        Text(text.uppercased()).font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(color)
+    }
+}
+
+enum Season {
+    /// La stagione del mese, per la riga sotto ai titoli.
+    static func name(of date: Date = .now, calendar: Calendar = .current) -> String {
+        switch calendar.component(.month, from: date) {
+        case 3...5: "Primavera"
+        case 6...8: "Estate"
+        case 9...11: "Autunno"
+        default: "Inverno"
+        }
+    }
+}
+
+/// Testata della rivista: comandi a sinistra e a destra, il marchio piccolo al centro.
+struct Masthead<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        ZStack {
+            Text("WARD.").font(.system(size: 17, weight: .bold, design: .serif)).tracking(1).foregroundStyle(Color.loden)
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                leading
+                Spacer(minLength: 60)
+                trailing
+            }
+        }
+        .padding(.horizontal, Metrics.gridGap * 2).padding(.vertical, 6)
+    }
+}
+
+/// Pulsante tondo della testata, con contorno sottile su carta.
+struct MastheadIcon: View {
+    let systemImage: String
+    var tinted = false
+
+    var body: some View {
+        Image(systemName: systemImage).font(.system(size: 17, weight: .medium))
+            .foregroundStyle(tinted ? Color.onLoden : Color.ink)
+            .frame(width: 44, height: 44)
+            .background(tinted ? Color.loden : Color.surface.opacity(0.85), in: .circle)
+            .overlay { if !tinted { Circle().strokeBorder(Color.ink.opacity(0.14)) } }
+            .contentShape(.circle)
+    }
+}
+
+/// Cosa serve al Profilo, aperto da qualsiasi testata: azzerare l’app e rivedere la presentazione.
+struct ProfileActions {
+    var erased: () -> Void = {}
+    var replay: () -> Void = {}
+}
+
+extension EnvironmentValues {
+    @Entry var profileActions = ProfileActions()
+}
+
+/// Cerchio del Profilo a destra della testata: iniziale del nome in serif, o la sagoma.
+struct ProfileCircle: View {
+    @Query private var profiles: [Profile]
+    @Environment(\.profileActions) private var actions
+    @State private var showing = false
+    @State private var replaying = false
+
+    var body: some View {
+        Button { showing = true } label: {
+            Group {
+                if let initial = profiles.first?.name.trimmed.first {
+                    Text(String(initial).uppercased()).font(.system(size: 18, weight: .semibold, design: .serif))
+                } else {
+                    Image(systemName: "person").font(.system(size: 16, weight: .medium))
+                }
+            }
+            .foregroundStyle(Color.ink)
+            .frame(width: 44, height: 44)
+            .background(Color.surface.opacity(0.85), in: .circle)
+            .overlay { Circle().strokeBorder(Color.ink.opacity(0.3), lineWidth: 1) }
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Profilo")
+        // La presentazione si apre solo quando il Profilo è del tutto chiuso.
+        .sheet(isPresented: $showing, onDismiss: { if replaying { replaying = false; actions.replay() } }) {
+            NavigationStack { ProfileView(erased: actions.erased) { replaying = true } }
+        }
+    }
+}
+
+/// Filtri come voci di un sommario: testo serif, la voce scelta in inchiostro con la sottolineatura terracotta.
+struct TextTabs: View {
+    let options: [String]
+    @Binding var selection: String
+    /// Testo mostrato per ogni voce, se diverso dal valore.
+    var label: (String) -> String = { $0 }
+    @Namespace private var underline
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 22) {
+                    ForEach(options, id: \.self) { value in
+                        let selected = selection == value
+                        Button { withAnimation(.snappy) { selection = value } } label: {
+                            Text(label(value))
+                                .font(.system(size: 17, weight: selected ? .semibold : .regular, design: .serif))
+                                .foregroundStyle(selected ? Color.ink : Color.inkSecondary)
+                                .padding(.vertical, 10)
+                                .overlay(alignment: .bottom) {
+                                    if selected {
+                                        Capsule().fill(Color.loden).frame(height: 2.5)
+                                            .matchedGeometryEffect(id: "underline", in: underline)
+                                    }
+                                }
+                                .frame(minHeight: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }.padding(.horizontal, Metrics.margin)
+            }.scrollIndicators(.hidden)
+            Rectangle().fill(Color.ink.opacity(0.1)).frame(height: 1)
+        }
+    }
+}
+
+/// Capsula chiara "N volte" in basso sulle schede.
+struct CountPill: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.caption.weight(.semibold)).foregroundStyle(Color.ink)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(Color.card, in: .capsule)
+    }
+}
+
 /// Titolo di sezione in serif.
 struct SectionTitle: View {
     let text: String
@@ -228,7 +379,14 @@ struct WearBar: View {
                     .padding(.horizontal, 22).frame(minHeight: 50)
                     .glassEffect(.regular, in: .capsule)
             } else {
-                PrimaryAction(title: "Lo indosso oggi", systemImage: "checkmark", action: action)
+                Button(action: action) {
+                    Label("Lo indosso oggi", systemImage: "checkmark")
+                        .font(.headline).foregroundStyle(Color.onLoden)
+                        .padding(.horizontal, 14).frame(minHeight: 34)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
             }
         }
         .accessibilityIdentifier("outfit.wear")

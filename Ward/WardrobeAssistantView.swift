@@ -107,23 +107,21 @@ struct WardrobeAssistantView: View {
         }
     }
 
-    /// Testata come in Guardaroba e Outfit: controlli tondi in vetro in alto a destra.
+    /// Testata della rivista, come nelle altre pagine: meteo a sinistra, Profilo a destra.
     private var header: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                Spacer()
-                Button { showWeatherSettings = true } label: { HeaderIcon(systemImage: "cloud.sun") }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Impostazioni meteo")
-            }
+        Masthead {
+            Button { showWeatherSettings = true } label: { MastheadIcon(systemImage: "cloud.sun") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Impostazioni meteo")
+        } trailing: {
+            ProfileCircle()
         }
-        .padding(.horizontal, Metrics.gridGap * 2).padding(.vertical, 6)
     }
 
     private var title: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             PageTitle("Consigli").accessibilityIdentifier("assistant.title")
-            BetaBadge()
+            Overline("Beta · può sbagliare").frame(minHeight: 44, alignment: .leading)
         }.padding(.top, 6)
     }
 
@@ -131,7 +129,7 @@ struct WardrobeAssistantView: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 30) {
-                    title.padding(.horizontal, Metrics.margin).padding(.bottom, -14)
+                    title.padding(.horizontal, Metrics.margin).padding(.bottom, -24)
                     if conversation.turns.isEmpty { introduction }
                     ForEach(conversation.turns) { turn in
                         VStack(alignment: .leading, spacing: 18) {
@@ -171,9 +169,8 @@ struct WardrobeAssistantView: View {
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(introductionText).foregroundStyle(Color.inkSecondary).padding(.bottom, 12)
-            BetaNote(text: "Può sbagliare: controlla le risposte importanti.").padding(.bottom, 18)
             if let limit { Notice(text: Text(limit)).padding(.bottom, 18) }
-            SectionTitle("Prova a chiedere").padding(.bottom, 12)
+            SectionTitle("Prova a chiedere").padding(.top, 12).padding(.bottom, 12)
             VStack(spacing: 8) {
                 ForEach(prompts, id: \.self) { example in
                     Button { submit(example) } label: {
@@ -445,7 +442,7 @@ private struct AssistantOutfitCard: View {
         let pieces = items.resolving(option.id)
         VStack(alignment: .leading, spacing: 14) {
             OutfitCollage(items: pieces, linked: true)
-                .clipShape(.rect(cornerRadius: 24))
+                .clipShape(.rect(cornerRadius: 28))
                 .padding(.horizontal, Metrics.margin - 4)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {

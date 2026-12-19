@@ -16,8 +16,7 @@ struct Wardrobe: View {
     @State private var category = ""
     @State private var color = ""
     @FocusState private var searching: Bool
-    @State private var showProfile = false
-    @State private var replaying = false
+    @State private var showSearch = false
     @AppStorage(Preferences.sampleWardrobe) private var sampleWardrobe = false
     @State private var restoring = false
     @State private var failure: String?
@@ -42,43 +41,33 @@ struct Wardrobe: View {
         .background(Color.surface)
         .scrollDismissesKeyboard(.immediately)
         .safeAreaBar(edge: .top, spacing: 0) { header }
-        // Il titolo serve solo al pulsante Indietro delle schede: la testata è la riga di ricerca.
+        // Il titolo serve solo al pulsante Indietro delle schede: la testata è quella della rivista.
         .navigationTitle("Guardaroba")
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onChange(of: items.map(\.category)) { if !category.isEmpty, !categories.contains(category) { category = "" } }
         .onChange(of: items.map(\.color)) { if !color.isEmpty, !colors.contains(color) { color = "" } }
-        // La presentazione si apre solo quando il Profilo è del tutto chiuso.
-        .sheet(isPresented: $showProfile, onDismiss: { if replaying { replaying = false; replay() } }) {
-            NavigationStack { ProfileView(erased: erased) { replaying = true } }
-        }
         .backupImporter(isPresented: $restoring)
         .failureAlert($failure)
     }
 
-    /// Una sola riga fissa in alto: ricerca, filtri e aggiunta.
+    /// Testata della rivista: filtri e ricerca a sinistra, marchio al centro, aggiunta e Profilo a destra.
     private var header: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                if items.isEmpty {
-                    Spacer()
-                    Button { showProfile = true } label: { headerIcon("person.crop.circle") }
-                        .buttonStyle(.plain).glassEffect(.paper.interactive(), in: .circle)
-                        .accessibilityLabel("Profilo")
-                } else {
-                    profileButton
-                    searchField
-                    filterMenu
+        Masthead {
+            if !items.isEmpty {
+                filterMenu
+                Button { withAnimation(.snappy) { showSearch.toggle() }; searching = showSearch; if !showSearch { search = "" } } label: {
+                    MastheadIcon(systemImage: showSearch ? "xmark" : "magnifyingglass")
                 }
-                Button(action: add) { headerIcon("plus").foregroundStyle(Color.onLoden) }
-                    .buttonStyle(.plain).glassEffect(.regular.tint(.loden).interactive(), in: .circle)
-                    .accessibilityLabel("Aggiungi")
+                .buttonStyle(.plain)
+                .accessibilityLabel(showSearch ? "Chiudi la ricerca" : "Cerca")
+                .accessibilityIdentifier("wardrobe.searchToggle")
             }
+        } trailing: {
+            Button(action: add) { MastheadIcon(systemImage: "plus", tinted: true) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Aggiungi")
+            ProfileCircle()
         }
-        .padding(.horizontal, Metrics.gridGap * 2).padding(.vertical, 6)
-    }
-
-    private func headerIcon(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 19, weight: .medium)).frame(width: 46, height: 46).contentShape(.circle)
     }
 
     private var searchField: some View {
@@ -101,16 +90,15 @@ struct Wardrobe: View {
         .frame(minHeight: 46)
         .contentShape(.capsule)
         .onTapGesture { searching = true }
-        .glassEffect(.paper.interactive(), in: .capsule)
+        .background(Color.backdrop, in: .capsule)
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Guardaroba").font(.serif(.largeTitle)).foregroundStyle(Color.ink)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Metrics.margin).padding(.top, 6)
+            PageTitle("Il guardaroba").padding(.horizontal, Metrics.margin).padding(.top, 6)
             summary.padding(.horizontal, Metrics.margin)
-            categoryStrip.padding(.top, 6)
+            if showSearch { searchField.padding(.horizontal, Metrics.margin).padding(.bottom, 6) }
+            TextTabs(options: [""] + categories, selection: $category) { $0.isEmpty ? "Tutti" : $0 }
             if !color.isEmpty {
                 Button { color = "" } label: {
                     Label("Solo \(color.lowercased())", systemImage: "xmark").font(.subheadline.weight(.medium))
@@ -139,35 +127,24 @@ struct Wardrobe: View {
         return days.mapValues(\.count)
     }
 
-    /// "● N da completare": apre l’elenco dei capi da completare. Senza capi da completare la riga non c’è.
-    @ViewBuilder private var summary: some View {
+    /// La stagione e, se ce ne sono, "● N da completare", che apre l’elenco dei capi da completare. Mai il numero dei capi.
+    private var summary: some View {
         let pending = items.count { !$0.missing.isEmpty }
-        if pending > 0 {
-            NavigationLink { IncompleteWardrobe() } label: {
-                HStack(spacing: 6) {
-                    Circle().fill(Color.signal).frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text("\(pending) da completare")
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).accessibilityHidden(true)
-                }
-                .font(.subheadline).foregroundStyle(Color.inkSecondary)
-                .frame(minHeight: 44).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare")
-            .accessibilityIdentifier("wardrobe.incomplete")
-        }
-    }
-
-    private var categoryStrip: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach([""] + categories, id: \.self) { value in
-                    FilterChip(title: value.isEmpty ? "Tutti" : value, selected: category == value) {
-                        withAnimation(.snappy) { category = value }
+        return HStack(spacing: 10) {
+            Overline(Season.name())
+            if pending > 0 {
+                NavigationLink { IncompleteWardrobe() } label: {
+                    HStack(spacing: 6) {
+                        Circle().fill(Color.signal).frame(width: 6, height: 6).accessibilityHidden(true)
+                        Overline("\(pending) da completare", color: Color.signal)
                     }
+                    .frame(minHeight: 44).contentShape(.rect)
                 }
-            }.padding(.horizontal, Metrics.margin)
-        }.scrollIndicators(.hidden)
+                .buttonStyle(.plain)
+                .accessibilityLabel(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare")
+                .accessibilityIdentifier("wardrobe.incomplete")
+            }
+        }.frame(minHeight: 44, alignment: .leading)
     }
 
     private var filterMenu: some View {
@@ -180,28 +157,9 @@ struct Wardrobe: View {
                 Text("Tutti i colori").tag("")
                 ForEach(colors, id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.menu)
-        } label: { headerIcon("line.3.horizontal.decrease").foregroundStyle(Color.ink) }
-            .buttonStyle(.plain).glassEffect(.paper.interactive(), in: .circle)
+        } label: { MastheadIcon(systemImage: "line.3.horizontal.decrease") }
+            .buttonStyle(.plain)
             .accessibilityLabel("Filtri e ordine")
-    }
-
-    /// Cerchio con l’iniziale del nome che apre il Profilo; senza nome mostra la sagoma.
-    private var profileButton: some View {
-        Button { showProfile = true } label: {
-            Group {
-                if let initial = profile?.name.trimmed.first {
-                    Text(String(initial).uppercased()).font(.system(size: 17, weight: .semibold))
-                } else {
-                    Image(systemName: "person").font(.system(size: 17, weight: .medium))
-                }
-            }
-            .foregroundStyle(Color.loden)
-            .frame(width: 46, height: 46)
-            .background(Color.loden.opacity(0.18), in: .circle)
-            .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Profilo")
     }
 
     private var welcome: some View {
@@ -244,11 +202,11 @@ struct GarmentGrid: View {
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 22) {
-            ForEach(items) { item in
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 NavigationLink {
                     Detail(item: item).navigationTransition(.zoom(sourceID: item.uuid, in: zoom))
                 } label: {
-                    GarmentTile(item: item, worn: worn[item.uuid] ?? 0)
+                    GarmentTile(item: item, worn: worn[item.uuid] ?? 0, number: index + 1)
                 }
                 .buttonStyle(TileButtonStyle())
                 .matchedTransitionSource(id: item.uuid, in: zoom)
@@ -262,6 +220,8 @@ struct GarmentGrid: View {
 struct GarmentTile: View {
     let item: Garment
     var worn = 0
+    /// Posizione nella griglia, stampata in alto come in una rivista.
+    var number: Int?
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -270,20 +230,26 @@ struct GarmentTile: View {
                 .aspectRatio(type.isAccessibilitySize ? 0.8 : 0.78, contentMode: .fit)
                 .overlay { photo }
                 .background(Color.backdrop)
-                .clipShape(.rect(cornerRadius: 24))
+                .clipShape(.rect(cornerRadius: 28))
+                .overlay(alignment: .topLeading) {
+                    if let number {
+                        Text(String(format: "%02d", number)).font(.caption.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(Color.inkSecondary).padding(14).accessibilityHidden(true)
+                    }
+                }
                 .overlay(alignment: .topTrailing) {
                     if !item.missing.isEmpty {
-                        Circle().fill(Color.signal).frame(width: 10, height: 10).padding(14)
+                        Circle().fill(Color.signal).frame(width: 9, height: 9).padding(16)
                             .accessibilityLabel("Da completare: " + item.missing.joined(separator: ", "))
                     }
                 }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.serif(size: 17)).foregroundStyle(Color.ink)
-                Text(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
-                    .font(.system(size: 13)).foregroundStyle(Color.inkSecondary)
-            }
-            .lineLimit(type.isAccessibilitySize ? nil : 1)
-            .padding(.horizontal, 4)
+                .overlay(alignment: .bottomTrailing) {
+                    CountPill(text: worn == 0 ? "Mai" : worn.timesLabel).padding(10)
+                        .accessibilityLabel(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
+                }
+            Text(item.title).font(.serif(size: 17)).foregroundStyle(Color.ink)
+                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                .padding(.horizontal, 4)
         }
         .accessibilityElement(children: .combine)
     }
@@ -549,7 +515,7 @@ struct Detail: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .top)], spacing: 18) {
                 ForEach(mine) { outfit in
                     NavigationLink {
-                        SavedOutfitDetail(outfit: outfit).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
+                        SavedOutfitDetail(outfit: outfit, siblings: mine).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
                     } label: {
                         OutfitCard(name: outfit.name, pieces: byID.resolving(outfit.garments),
                                    worn: WearHistory.count(outfit: outfit.uuid, in: records), custom: outfit.placements)

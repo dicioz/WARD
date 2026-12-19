@@ -84,6 +84,7 @@ struct WardTabs: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(\.profileActions, ProfileActions(erased: startOver, replay: present))
         .sheet(item: $adding) { new in
             NavigationStack {
                 Acquisition(start: new.start) {
