@@ -37,6 +37,12 @@ enum AskedOutfits {
 
     private static let baseSlots: Set<Slot> = [.top, .bottom, .dress]
 
+    /// Al massimo tre proposte per risposta: la migliore e, se reggono il confronto, una o due alternative.
+    static let maxProposals = 3
+    /// Quanto può valere meno della prima, già scontata la somiglianza con le altre, una proposta in più.
+    /// Così una variante che cambia solo un accessorio non conta come abbinamento diverso.
+    private static let alternativeMargin = 30
+
     private struct Candidate {
         let piece: OutfitPiece
         let slot: Slot
@@ -115,7 +121,8 @@ enum AskedOutfits {
         // Le proposte già viste non tornano e allontanano quelle quasi uguali.
         let previous = remaining.filter { shown.contains($0.ids) }
         remaining.removeAll { shown.contains($0.ids) }
-        while !remaining.isEmpty, selected.count < 3 {
+        var bar: (rank: Int, missing: Int)?
+        while !remaining.isEmpty, selected.count < maxProposals {
             let best = remaining.indices.min { lhs, rhs in
                 let a = rank(remaining[lhs], against: previous + selected)
                 let b = rank(remaining[rhs], against: previous + selected)
@@ -124,6 +131,10 @@ enum AskedOutfits {
                     .lexicographicallyPrecedes(remaining[rhs].chosen.map(\.piece.id.uuidString))
             }
             guard let best else { break }
+            let score = rank(remaining[best], against: previous + selected)
+            // La prima passa sempre; le alternative solo se complete quanto lei e non molto più deboli.
+            if let bar, remaining[best].missing.count > bar.missing || score < bar.rank - alternativeMargin { break }
+            if bar == nil { bar = (score, remaining[best].missing.count) }
             selected.append(remaining.remove(at: best))
         }
         return selected

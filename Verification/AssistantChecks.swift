@@ -68,7 +68,8 @@ enum AssistantChecks {
         let bag = piece("Accessori", "Borsa", "Bordeaux")
         let items = [shirt, knit, trousers, jeans, shoes, heels, coat, bag]
         let planned = AskedOutfits.suggest(items, query: followUp, weather: manual, calendar: calendar)
-        precondition(planned.count == 3 && Set(planned.map { Set($0.id) }).count == 3)
+        // La terza variante cambierebbe solo la borsa: resta fuori, le proposte sono due e davvero diverse.
+        precondition(planned.count == 2 && Set(planned.map { Set($0.id) }).count == 2)
         precondition(planned.allSatisfy { $0.outfit.missing.isEmpty && $0.id.contains(coat.id) && $0.id.contains(shoes.id) })
         precondition(planned.allSatisfy { !$0.id.contains(jeans.id) && !$0.id.contains(heels.id) })
         precondition(planned.first?.id.contains(shirt.id) == true)
