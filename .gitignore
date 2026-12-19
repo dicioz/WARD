@@ -9,3 +9,4 @@ Copia dati*/
 *.cer
 .env
 *.aar
+.claude/

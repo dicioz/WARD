@@ -12,6 +12,8 @@
 		000000000000000000000006 /* Imaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* Imaging.swift */; };
 		000000000000000000000008 /* WardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* WardApp.swift */; };
 		00000000000000000000000A /* Wardrobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* Wardrobe.swift */; };
+		F500000000000000000000A1 /* StyleStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = F400000000000000000000A1 /* StyleStats.swift */; };
+		F500000000000000000000A2 /* StyleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F400000000000000000000A2 /* StyleView.swift */; };
 		000000000000000000000015 /* WardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000014 /* WardUITests.swift */; };
 		F00000000000000000000002 = {isa = PBXBuildFile; fileRef = F00000000000000000000000; };
 		F10000000000000000000002 = {isa = PBXBuildFile; fileRef = F10000000000000000000000; };
@@ -79,6 +81,8 @@
 		000000000000000000000005 /* Imaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Imaging.swift; sourceTree = "<group>"; };
 		000000000000000000000007 /* WardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardApp.swift; sourceTree = "<group>"; };
 		000000000000000000000009 /* Wardrobe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wardrobe.swift; sourceTree = "<group>"; };
+		F400000000000000000000A1 /* StyleStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StyleStats.swift; sourceTree = "<group>"; };
+		F400000000000000000000A2 /* StyleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StyleView.swift; sourceTree = "<group>"; };
 		00000000000000000000000C /* WARD.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WARD.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000014 /* WardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardUITests.swift; sourceTree = "<group>"; };
 		000000000000000000000017 /* WardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -185,6 +189,8 @@
 				F40000000000000000000011 /* Backup.swift */,
 				F40000000000000000000012 /* ProfileView.swift */,
 				000000000000000000000009 /* Wardrobe.swift */,
+				F400000000000000000000A1 /* StyleStats.swift */,
+				F400000000000000000000A2 /* StyleView.swift */,
 			);
 			path = Ward;
 			sourceTree = "<group>";
@@ -353,6 +359,8 @@
 				F50000000000000000000022 /* Onboarding.swift in Sources */,
 				F50000000000000000000021 /* PurchaseScan.swift in Sources */,
 				00000000000000000000000A /* Wardrobe.swift in Sources */,
+				F500000000000000000000A1 /* StyleStats.swift in Sources */,
+				F500000000000000000000A2 /* StyleView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

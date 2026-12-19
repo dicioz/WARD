@@ -21,6 +21,7 @@ struct Wardrobe: View {
     @AppStorage(Preferences.sampleWardrobe) private var sampleWardrobe = false
     @State private var restoring = false
     @State private var failure: String?
+    @Query private var entries: [WearEntry]
 
     private var results: [Garment] {
         let filtered = items.filter {
@@ -61,7 +62,7 @@ struct Wardrobe: View {
                 if items.isEmpty {
                     Spacer()
                     Button { showProfile = true } label: { headerIcon("person.crop.circle") }
-                        .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+                        .buttonStyle(.plain).glassEffect(.paper.interactive(), in: .circle)
                         .accessibilityLabel("Profilo")
                 } else {
                     profileButton
@@ -100,30 +101,16 @@ struct Wardrobe: View {
         .frame(minHeight: 46)
         .contentShape(.capsule)
         .onTapGesture { searching = true }
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.paper.interactive(), in: .capsule)
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            categoryStrip
-            let pending = items.count { !$0.missing.isEmpty }
-            if pending > 0, search.trimmed.isEmpty {
-                NavigationLink { IncompleteWardrobe() } label: {
-                    HStack(spacing: 10) {
-                        Circle().fill(Color.signal).frame(width: 8, height: 8).accessibilityHidden(true)
-                        Text(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare").foregroundStyle(Color.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.inkSecondary).accessibilityHidden(true)
-                    }
-                    .font(.subheadline)
-                    .padding(.horizontal, Metrics.margin)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("wardrobe.incomplete")
-            }
+            Text("Guardaroba").font(.serif(.largeTitle)).foregroundStyle(Color.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, Metrics.margin).padding(.top, 6)
+            summary.padding(.horizontal, Metrics.margin)
+            categoryStrip.padding(.top, 6)
             if !color.isEmpty {
                 Button { color = "" } label: {
                     Label("Solo \(color.lowercased())", systemImage: "xmark").font(.subheadline.weight(.medium))
@@ -137,25 +124,51 @@ struct Wardrobe: View {
                 } actions: { Button("Azzera ricerca e filtri") { search = ""; category = ""; color = "" } }
                     .padding(.top, 60)
             } else {
-                GarmentGrid(items: results).padding(.top, 4)
+                GarmentGrid(items: results, worn: wornCounts).padding(.top, 10)
             }
         }
     }
 
+    /// Quanti giorni è uscito ogni capo, per la riga sotto alle schede.
+    private var wornCounts: [UUID: Int] {
+        var days: [UUID: Set<Date>] = [:]
+        for entry in entries {
+            let day = Calendar.current.startOfDay(for: entry.day)
+            for id in entry.garments { days[id, default: []].insert(day) }
+        }
+        return days.mapValues(\.count)
+    }
+
+    /// "N capi · ● N da completare": la seconda parte apre l’elenco dei capi da completare.
+    private var summary: some View {
+        let pending = items.count { !$0.missing.isEmpty }
+        return HStack(spacing: 6) {
+            Text(items.count == 1 ? "1 capo" : "\(items.count) capi")
+            if pending > 0 {
+                Text("·").accessibilityHidden(true)
+                NavigationLink { IncompleteWardrobe() } label: {
+                    HStack(spacing: 5) {
+                        Circle().fill(Color.signal).frame(width: 7, height: 7).accessibilityHidden(true)
+                        Text("\(pending) da completare")
+                    }
+                    .frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare")
+                .accessibilityIdentifier("wardrobe.incomplete")
+            }
+        }
+        .font(.subheadline).foregroundStyle(Color.inkSecondary)
+        .frame(minHeight: 44)
+    }
+
     private var categoryStrip: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 22) {
+            HStack(spacing: 8) {
                 ForEach([""] + categories, id: \.self) { value in
-                    let selected = category == value
-                    Button { category = value } label: {
-                        Text(value.isEmpty ? "Tutti \(items.count)" : value)
-                            .fontWeight(selected ? .semibold : .regular)
-                            .foregroundStyle(selected ? Color.ink : Color.inkSecondary)
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
+                    FilterChip(title: value.isEmpty ? "Tutti" : value, selected: category == value) {
+                        withAnimation(.snappy) { category = value }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }.padding(.horizontal, Metrics.margin)
         }.scrollIndicators(.hidden)
@@ -172,7 +185,7 @@ struct Wardrobe: View {
                 ForEach(colors, id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.menu)
         } label: { headerIcon("line.3.horizontal.decrease").foregroundStyle(Color.ink) }
-            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+            .buttonStyle(.plain).glassEffect(.paper.interactive(), in: .circle)
             .accessibilityLabel("Filtri e ordine")
     }
 
@@ -218,9 +231,11 @@ struct Wardrobe: View {
     }
 }
 
-/// Due colonne di foto verticali, con i dettagli del capo sotto.
+/// Due colonne di schede arrotondate, con il nome del capo e quante volte è uscito.
 struct GarmentGrid: View {
     let items: [Garment]
+    /// Giorni in cui è stato indossato ogni capo.
+    var worn: [UUID: Int] = [:]
     @Environment(\.dynamicTypeSize) private var type
     @Namespace private var zoom
 
@@ -228,59 +243,58 @@ struct GarmentGrid: View {
         // Con il testo molto grande ogni capo prende tutta la larghezza.
         type.isAccessibilitySize
             ? [GridItem(.flexible())]
-            : [GridItem(.adaptive(minimum: 145), spacing: Metrics.gridGap, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 145), spacing: 12, alignment: .top)]
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 20) {
+        LazyVGrid(columns: columns, spacing: 22) {
             ForEach(items) { item in
                 NavigationLink {
                     Detail(item: item).navigationTransition(.zoom(sourceID: item.uuid, in: zoom))
                 } label: {
-                    GarmentTile(item: item)
+                    GarmentTile(item: item, worn: worn[item.uuid] ?? 0)
                 }
                 .buttonStyle(TileButtonStyle())
                 .matchedTransitionSource(id: item.uuid, in: zoom)
             }
         }
-        .padding(.horizontal, Metrics.gridGap)
+        .padding(.horizontal, Metrics.margin - 4)
         .padding(.bottom, 20)
     }
 }
 
 struct GarmentTile: View {
     let item: Garment
+    var worn = 0
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
-                .aspectRatio(type.isAccessibilitySize ? 0.8 : 0.64, contentMode: .fit)
+                .aspectRatio(type.isAccessibilitySize ? 0.8 : 0.78, contentMode: .fit)
                 .overlay { photo }
                 .background(Color.backdrop)
-                .clipShape(.rect(cornerRadius: 12))
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    let lines = item.tileLines
-                    Text(lines.heading).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-                    if let name = lines.name { Text(name).font(.subheadline).foregroundStyle(Color.ink) }
-                    ForEach(lines.details, id: \.self) {
-                        Text($0).font(.footnote).foregroundStyle(Color.inkSecondary)
+                .clipShape(.rect(cornerRadius: 24))
+                .overlay(alignment: .topTrailing) {
+                    if !item.missing.isEmpty {
+                        Circle().fill(Color.signal).frame(width: 10, height: 10).padding(14)
+                            .accessibilityLabel("Da completare: " + item.missing.joined(separator: ", "))
                     }
-                }.lineLimit(type.isAccessibilitySize ? nil : 1)
-                Spacer(minLength: 0)
-                if !item.missing.isEmpty {
-                    Circle().fill(Color.signal).frame(width: 8, height: 8)
-                        .accessibilityLabel("Da completare: " + item.missing.joined(separator: ", "))
                 }
-            }.padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title).font(.serif(size: 17)).foregroundStyle(Color.ink)
+                Text(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
+                    .font(.system(size: 13)).foregroundStyle(Color.inkSecondary)
+            }
+            .lineLimit(type.isAccessibilitySize ? nil : 1)
+            .padding(.horizontal, 4)
         }
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var photo: some View {
         if item.hasPhoto {
-            GarmentPhoto(item: item)
+            GarmentPhoto(item: item, inset: 18)
         } else {
             VStack(spacing: 8) {
                 Image(systemName: "hanger").font(.largeTitle).accessibilityHidden(true)
@@ -425,10 +439,17 @@ struct Detail: View {
         }
     }
 
+    private enum Part: String, CaseIterable { case info = "Info", outfits = "Outfit" }
+
     let item: Garment
     @Query(sort: \WearEntry.day, order: .reverse) private var entries: [WearEntry]
+    @Query(sort: \SavedOutfit.created, order: .reverse) private var outfits: [SavedOutfit]
+    @Query(sort: \Garment.created, order: .reverse) private var garments: [Garment]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @State private var section = Part.info
+    @State private var composing = false
+    @Namespace private var zoom
     @State private var sheet: Sheet?
     @State private var fields = Fields()
     @State private var receipt = ReceiptDetails()
@@ -456,21 +477,31 @@ struct Detail: View {
             VStack(alignment: .leading, spacing: 0) {
                 hero
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(item.title).font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                    Text(item.title).font(.serif(.title)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(wearSummary(days)).foregroundStyle(Color.inkSecondary).padding(.top, 3)
                         .accessibilityIdentifier("garment.worn")
-                    if !item.missing.isEmpty {
-                        Button { item.hasPhoto ? edit() : (sheet = .photo) } label: {
-                            Notice(text: Text(item.missing.joined(separator: " · "))).frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain).padding(.top, 6)
-                        .accessibilityHint("Completa il capo")
-                        .accessibilityIdentifier("garment.missing")
+                    Picker("Sezione", selection: $section) {
+                        ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
-                    facts.padding(.top, 10)
-                    links
-                    otherPhotos
-                    if days.count > 1 { history(days) }
+                    .pickerStyle(.segmented).padding(.top, 16)
+                    .accessibilityIdentifier("garment.section")
+                    switch section {
+                    case .info:
+                        if !item.missing.isEmpty {
+                            Button { item.hasPhoto ? edit() : (sheet = .photo) } label: {
+                                Notice(text: Text(item.missing.joined(separator: " · "))).frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain).padding(.top, 6)
+                            .accessibilityHint("Completa il capo")
+                            .accessibilityIdentifier("garment.missing")
+                        }
+                        facts.padding(.top, 10)
+                        links
+                        otherPhotos
+                        if days.count > 1 { history(days) }
+                    case .outfits:
+                        matched
+                    }
                 }.padding(.horizontal, Metrics.margin).padding(.vertical, 22)
             }
         }
@@ -506,6 +537,36 @@ struct Detail: View {
         .sheet(item: $sheet) { destination in
             NavigationStack { sheetContent(destination) }
         }
+        .navigationDestination(isPresented: $composing) { OutfitBuilder(starting: [item.uuid]) }
+    }
+
+    /// Gli outfit salvati che contengono il capo, più una scheda per comporne uno nuovo a partire da qui.
+    private var matched: some View {
+        let mine = outfits.filter { $0.garments.contains(item.uuid) }
+        let records = entries.map(\.record)
+        let byID = garments.byID
+        return VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Già abbinato")
+            if mine.isEmpty {
+                Text("Questo capo non è ancora in nessun outfit salvato.").font(.subheadline).foregroundStyle(Color.inkSecondary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .top)], spacing: 18) {
+                ForEach(mine) { outfit in
+                    NavigationLink {
+                        SavedOutfitDetail(outfit: outfit).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
+                    } label: {
+                        OutfitCard(name: outfit.name, pieces: byID.resolving(outfit.garments),
+                                   worn: WearHistory.count(outfit: outfit.uuid, in: records), custom: outfit.placements)
+                    }
+                    .buttonStyle(TileButtonStyle())
+                    .matchedTransitionSource(id: outfit.uuid, in: zoom)
+                }
+                Button { composing = true } label: { NewOutfitCard() }
+                    .buttonStyle(TileButtonStyle())
+                    .accessibilityLabel("Nuovo outfit con questo capo")
+                    .accessibilityIdentifier("garment.newOutfit")
+            }
+        }.padding(.top, 22)
     }
 
     private var hero: some View {
@@ -549,7 +610,7 @@ struct Detail: View {
         let alternate = item.showsCutout ? ("Foto originale", item.original as String?) : ("Ritaglio (Beta)", item.cutout)
         let photos = [alternate, ("Etichetta", item.labelPhoto)].compactMap { pair in pair.1.map { (pair.0, $0) } }
         if !photos.isEmpty {
-            Text("Altre foto").font(.title3.bold()).foregroundStyle(Color.ink).padding(.top, 30).accessibilityAddTraits(.isHeader)
+            SectionTitle("Altre foto").padding(.top, 30)
             HStack(alignment: .top, spacing: 14) {
                 ForEach(photos, id: \.1) { title, path in
                     Button { sheet = .viewer(title: title, path: path) } label: {
@@ -571,7 +632,7 @@ struct Detail: View {
                 ForEach(days, id: \.self) { Text($0, format: .dateTime.weekday(.wide).day().month(.wide).year()) }
             }.foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
         } label: {
-            Text("Quando l’hai indossato").font(.title3.bold()).foregroundStyle(Color.ink)
+            SectionTitle("Quando l’hai indossato")
         }.padding(.top, 30)
     }
 

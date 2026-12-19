@@ -382,7 +382,8 @@ final class WardUITests: XCTestCase {
         }
         name.typeText(sample)
         save.tap()
-        XCTAssertTrue(app.buttons["Tutti 1"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Tutti"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["1 capo"].exists)
         app.terminate()
         app.launch()
         let search = app.textFields["wardrobe.search"]

@@ -37,6 +37,11 @@ struct ProfileView: View {
                 Wordmark().textCase(nil).frame(maxWidth: .infinity).padding(.bottom, 16)
             }
             Section {
+                NavigationLink { StyleView() } label: { Label("Il tuo stile", systemImage: "chart.bar.xaxis") }
+                    .disabled(preparing)
+                    .accessibilityIdentifier("profile.style")
+            }
+            Section {
                 Button(action: makeCopy) {
                     HStack {
                         Label("Crea una copia", systemImage: "square.and.arrow.up")

@@ -26,6 +26,7 @@ check WeatherChecks $outfit
 check ChatChecks $outfit LocalOutfitModel WardrobeChat
 check EsempioChecks $outfit SampleWardrobe
 check WearHistoryChecks WearHistory
+check StyleStatsChecks WearHistory StyleStats
 check ScontrinoChecks Fields Receipt
 # L’archivio di prova vive nella cartella temporanea, mai in quella dell’utente.
 export CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"

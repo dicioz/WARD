@@ -1,30 +1,126 @@
 import SwiftUI
 import UIKit
 
-// Neutri da studio fotografico: il colore lo portano i capi.
+// Carta calda e inchiostro: il colore lo portano i capi.
 // Ogni tinta ha le varianti chiaro, scuro e contrasto aumentato richieste dalle linee guida Apple.
 extension Color {
     /// Fondo delle schermate.
-    static let surface = adaptive(light: 0xFFFFFF, dark: 0x0E0F0E)
+    static let surface = Color(uiColor: Palette.surface)
     /// Fondale dietro a ogni capo.
-    static let backdrop = adaptive(light: 0xECEEED, dark: 0x2A2D2A, lightContrast: 0xE2E5E3, darkContrast: 0x1B1D1B)
-    static let ink = adaptive(light: 0x171916, dark: 0xF1F3EF, lightContrast: 0x000000, darkContrast: 0xFFFFFF)
-    static let inkSecondary = adaptive(light: 0x5C605A, dark: 0xB0B5AC, lightContrast: 0x3A3D38, darkContrast: 0xD6DAD2)
+    static let backdrop = Color(uiColor: Palette.backdrop)
+    static let ink = Color(uiColor: Palette.ink)
+    static let inkSecondary = Color(uiColor: Palette.inkSecondary)
     /// Unico accento: il verde oliva dell’icona.
-    static let loden = adaptive(light: 0x3C4A2C, dark: 0xC3D1A8, lightContrast: 0x27331A, darkContrast: 0xDCE8C4)
+    static let loden = Color(uiColor: Palette.loden)
     /// Testo e simboli sopra all’accento pieno.
-    static let onLoden = adaptive(light: 0xFFFFFF, dark: 0x1A2112)
+    static let onLoden = Color(uiColor: Palette.onLoden)
     /// Segnala ciò che è da completare.
-    static let signal = adaptive(light: 0xB84F12, dark: 0xF08A48, lightContrast: 0x9A3F08, darkContrast: 0xFFAB75)
+    static let signal = Color(uiColor: Palette.signal)
+    /// Segmento attivo dei controlli segmentati, sopra al fondale.
+    static let segmentActive = Color(uiColor: Palette.segmentActive)
+    /// Velo che scalda il vetro di barre e pulsanti tondi.
+    static let paper = Color(uiColor: Palette.surface).opacity(0.35)
+}
 
-    private static func adaptive(light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil) -> Color {
-        Color(uiColor: UIColor { traits in
+/// Le stesse tinte per le parti UIKit.
+enum Palette {
+    static let surface = adaptive(light: 0xF4EFE7, dark: 0x14120F)
+    static let backdrop = adaptive(light: 0xE8E1D5, dark: 0x2A2722, lightContrast: 0xDDD4C5, darkContrast: 0x1E1B17)
+    static let ink = adaptive(light: 0x1F1C17, dark: 0xF3EEE6, lightContrast: 0x000000, darkContrast: 0xFFFFFF)
+    static let inkSecondary = adaptive(light: 0x6E665B, dark: 0xB5AC9F, lightContrast: 0x4E473E, darkContrast: 0xDAD2C6)
+    static let loden = adaptive(light: 0x3C4A2C, dark: 0xC3D1A8, lightContrast: 0x27331A, darkContrast: 0xDCE8C4)
+    static let onLoden = adaptive(light: 0xFFFFFF, dark: 0x1A2112)
+    static let signal = adaptive(light: 0xB84F12, dark: 0xF08A48, lightContrast: 0x9A3F08, darkContrast: 0xFFAB75)
+    static let segmentActive = adaptive(light: 0xFBF8F3, dark: 0x45403A)
+
+    private static func adaptive(light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil) -> UIColor {
+        UIColor { traits in
             let high = traits.accessibilityContrast == .high
             let rgb = traits.userInterfaceStyle == .dark ? (high ? darkContrast ?? dark : dark) : (high ? lightContrast ?? light : light)
             return UIColor(red: CGFloat((rgb >> 16) & 0xFF) / 255,
                            green: CGFloat((rgb >> 8) & 0xFF) / 255,
                            blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
-        })
+        }
+    }
+}
+
+extension Font {
+    /// Il carattere con le grazie di sistema (New York): titoli, nomi dei capi e degli outfit, numeri grandi.
+    static func serif(_ style: Font.TextStyle) -> Font { .system(style, design: .serif, weight: .semibold) }
+    static func serif(size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
+        .system(size: UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size), weight: .semibold, design: .serif)
+    }
+}
+
+private extension Font.TextStyle {
+    var uiKit: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
+    }
+}
+
+extension Glass {
+    /// Vetro caldo, non bianco freddo, per i pulsanti tondi sopra al contenuto.
+    static var paper: Glass { .regular.tint(.paper) }
+}
+
+/// Aspetto delle parti UIKit che SwiftUI non espone: titoli delle barre in serif e controlli segmentati color carta.
+enum PaperAppearance {
+    @MainActor static func apply() {
+        func serif(_ style: UIFont.TextStyle, size: CGFloat) -> UIFont {
+            let base = UIFont.systemFont(ofSize: size, weight: .semibold)
+            let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
+            return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+        }
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, size: 34), .foregroundColor: Palette.ink]
+        bar.titleTextAttributes = [.font: serif(.headline, size: 17), .foregroundColor: Palette.ink]
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = Palette.segmentActive
+        segments.backgroundColor = Palette.backdrop
+        segments.setTitleTextAttributes([.foregroundColor: Palette.ink], for: .selected)
+        segments.setTitleTextAttributes([.foregroundColor: Palette.inkSecondary], for: .normal)
+    }
+}
+
+/// Filtro a capsula: pieno verde quando è scelto, sul fondale altrimenti.
+struct FilterChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Color.onLoden : Color.ink)
+                .padding(.horizontal, 16).frame(minHeight: 36)
+                .background(selected ? Color.loden : Color.backdrop, in: .capsule)
+                .frame(minHeight: 44).contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Titolo di sezione in serif.
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.serif(.title3)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -57,7 +153,7 @@ struct BetaNote: View {
     }
 }
 
-/// Il logo, unico punto in cui resta il carattere con le grazie.
+/// Il logo, in Didot come l’icona.
 struct Wordmark: View {
     var body: some View {
         Text("WARD.").font(.custom("Didot-Bold", size: 40, relativeTo: .largeTitle)).foregroundStyle(Color.loden)

@@ -430,19 +430,42 @@ struct OutfitCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
                 .aspectRatio(type.isAccessibilitySize ? 1 : 0.76, contentMode: .fit)
-                .overlay { OutfitFigure(items: pieces, custom: custom).padding(10) }
+                .overlay { OutfitFigure(items: pieces, custom: custom).padding(12) }
                 .background(Color.backdrop)
-                .clipShape(.rect(cornerRadius: 12))
+                .clipShape(.rect(cornerRadius: 24))
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                Text(name).font(.serif(size: 17)).foregroundStyle(Color.ink)
                 Text(worn == 0 ? "Mai indossato" : "Indossato \(worn.timesLabel)")
-                    .font(.footnote).foregroundStyle(Color.inkSecondary)
+                    .font(.system(size: 13)).foregroundStyle(Color.inkSecondary)
             }
             .lineLimit(type.isAccessibilitySize ? nil : 1)
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 4)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Scheda tratteggiata per comporre un outfit nuovo, accanto alle schede degli outfit.
+struct NewOutfitCard: View {
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Color.clear
+                .aspectRatio(type.isAccessibilitySize ? 1 : 0.76, contentMode: .fit)
+                .overlay {
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus").font(.title2.weight(.semibold))
+                        Text("Nuovo").font(.subheadline.weight(.semibold))
+                    }.foregroundStyle(Color.loden)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24)
+                        .strokeBorder(Color.inkSecondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
+                }
+            Text("Componi un outfit").font(.system(size: 13)).foregroundStyle(Color.inkSecondary).padding(.horizontal, 4)
+        }
     }
 }
 
@@ -472,7 +495,7 @@ struct SavedOutfitDetail: View {
             VStack(alignment: .leading, spacing: 0) {
                 OutfitCollage(items: pieces, height: 420, custom: outfit.placements).padding(.top, 96).background(Color.backdrop)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(outfit.name).font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                    Text(outfit.name).font(.serif(.title)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(days.isEmpty ? "Mai indossato" : "Indossato \(days.count.timesLabel)")
                         .foregroundStyle(Color.inkSecondary).padding(.top, 3)
                     VStack(spacing: 0) {
@@ -483,8 +506,7 @@ struct SavedOutfitDetail: View {
                         }
                     }.padding(.top, 14)
                     if !days.isEmpty {
-                        Text("Quando l’hai indossato").font(.title3.bold()).foregroundStyle(Color.ink)
-                            .padding(.top, 30).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
+                        SectionTitle("Quando l’hai indossato").padding(.top, 30).padding(.bottom, 10)
                         ForEach(days, id: \.self) { day in
                             Text(day, format: .dateTime.weekday(.wide).day().month(.wide).year())
                                 .foregroundStyle(Color.ink).padding(.vertical, 5)
@@ -572,53 +594,82 @@ struct GarmentChoice: View {
 // MARK: - Diario
 
 struct WearDiaryView: View {
+    private enum Mode: String, CaseIterable { case month = "Mese", list = "Lista" }
+
+    /// Un giorno per cui aprire l’editor del diario.
+    private struct NewDay: Identifiable {
+        let day: Date
+        var id: Date { day }
+    }
+
     let add: () -> Void
     @Query(sort: \WearEntry.day, order: .reverse) private var entries: [WearEntry]
     @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
     @Query private var outfits: [SavedOutfit]
-    @Environment(\.modelContext) private var context
+    @State private var mode = Mode.month
     @State private var month = Date.now
-    @State private var selected = Calendar.current.startOfDay(for: .now)
-    @State private var adding = false
-    @State private var removing: WearEntry?
-    @State private var failure: String?
+    @State private var adding: NewDay?
+    @State private var opened: Date?
+    @State private var showingStyle = false
 
+    /// Il calendario del diario parte sempre dal lunedì.
     private var calendar: Calendar {
         var calendar = Calendar.current
         calendar.locale = Locale(identifier: "it")
+        calendar.firstWeekday = 2
         return calendar
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                monthHeader
-                monthGrid.padding(.horizontal, 10)
-                Divider().padding(.top, 8)
-                dayDetail.padding(.top, 20).padding(.bottom, 24)
-            }
+                Picker("Vista", selection: $mode) {
+                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Metrics.margin).padding(.bottom, 14)
+                .accessibilityIdentifier("diary.mode")
+                switch mode {
+                case .month: monthView
+                case .list: listView
+                }
+            }.padding(.bottom, 24)
         }
         .background(Color.surface)
         .navigationTitle("Diario")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Aggiungi giornata", systemImage: "plus") { adding = true }.disabled(items.isEmpty)
+                Button("Aggiungi giornata", systemImage: "plus") { adding = NewDay(day: calendar.startOfDay(for: .now)) }
+                    .disabled(items.isEmpty)
             }
         }
-        .sheet(isPresented: $adding) { WearEntryEditor(day: selected) }
-        .alert("Togliere dal diario?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { entry in
-            Button("Togli", role: .destructive) {
-                do { try Archive.deleteWear(entry, context: context) } catch { failure = "Eliminazione non riuscita" }
+        .sheet(item: $adding) { WearEntryEditor(day: $0.day) }
+        .navigationDestination(item: $opened) { DiaryDayView(day: $0) }
+        .navigationDestination(isPresented: $showingStyle) { StyleView() }
+    }
+
+    // MARK: Mese
+
+    private var monthView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            monthHeader
+            monthGrid.padding(.horizontal, 12)
+            if items.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Aggiungi un capo al guardaroba per iniziare il diario.").foregroundStyle(Color.inkSecondary)
+                    Button("Aggiungi un capo", systemImage: "plus", action: add)
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                }.padding(.horizontal, Metrics.margin).padding(.top, 24)
+            } else {
+                monthSummary.padding(.top, 28)
             }
-            Button("Annulla", role: .cancel) {}
-        } message: { _ in Text("I capi restano nel guardaroba.") }
-        .failureAlert($failure)
+        }
     }
 
     private var monthHeader: some View {
         HStack(spacing: 4) {
             Text(month.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "it"))).capitalizedFirst)
-                .font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
+                .font(.serif(.title2)).foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Button("Mese precedente", systemImage: "chevron.left") { move(-1) }.frame(width: 44, height: 44).contentShape(.rect)
@@ -634,101 +685,217 @@ struct WearDiaryView: View {
         let first = calendar.firstWeekday - 1
         let worn = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.day) }
         let garments = items.byID
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 10) {
             ForEach(0..<7, id: \.self) { index in
-                Text(symbols[(index + first) % 7]).font(.caption.weight(.semibold)).foregroundStyle(Color.inkSecondary)
-                    .frame(height: 26).accessibilityHidden(true)
+                Text(symbols[(index + first) % 7].uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Color.inkSecondary)
+                    .frame(height: 24).accessibilityHidden(true)
             }
             ForEach(Array(MonthGrid.days(of: month, calendar: calendar).enumerated()), id: \.offset) { _, day in
                 if let day {
                     let pieces = garments.resolving(WearHistory.unique((worn[day] ?? []).flatMap(\.garments)))
                     dayCell(day, pieces: pieces)
-                } else { Color.clear.frame(height: 68) }
+                } else { Color.clear }
             }
         }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func dayCell(_ day: Date, pieces: [Garment]) -> some View {
-        let isSelected = calendar.isDate(day, inSameDayAs: selected)
-        let future = day > .now
-        return Button { selected = day } label: {
-            VStack(spacing: 2) {
-                Text(String(calendar.component(.day, from: day)))
-                    .font(.caption.weight(calendar.isDateInToday(day) ? .bold : .regular))
-                    .foregroundStyle(calendar.isDateInToday(day) ? Color.loden : Color.inkSecondary)
-                Color.clear.frame(height: 44).overlay {
-                    if let main = pieces.composed.first {
-                        StoredPhoto(path: main.cover, thumbnail: true, fill: !main.showsCutout)
-                            .frame(width: 38, height: 44).clipShape(.rect(cornerRadius: main.showsCutout ? 0 : 7))
-                    }
-                }
-            }
-            .padding(.vertical, 3)
-            .frame(maxWidth: .infinity, minHeight: 68)
-            .background(isSelected ? Color.backdrop : .clear, in: .rect(cornerRadius: 12))
-            .opacity(future ? 0.4 : 1)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .disabled(future)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it"))))
-        .accessibilityValue(pieces.isEmpty ? "Nessun capo" : pieces.map(\.title).joined(separator: ", "))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    /// Il capo sopra e le gambe: quanto basta a riconoscere l’outfit in una casella piccola.
+    private func miniature(_ pieces: [Garment]) -> [Garment] {
+        let upper: Set<FigureSlot> = [.outer, .top, .layer, .dress]
+        let top = pieces.composed.first { upper.contains(FigureSlot($0)) }
+        let legs = pieces.first { FigureSlot($0) == .legs }
+        let chosen = [top, legs].compactMap { $0 }
+        return chosen.isEmpty ? Array(pieces.composed.prefix(1)) : chosen
     }
 
-    @ViewBuilder private var dayDetail: some View {
-        let today = entries.filter { calendar.isDate($0.day, inSameDayAs: selected) }
-        VStack(alignment: .leading, spacing: 18) {
-            Text(calendar.isDateInToday(selected) ? "Oggi"
-                 : selected.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it"))).capitalizedFirst)
-                .font(.title3.bold()).foregroundStyle(Color.ink)
-                .padding(.horizontal, Metrics.margin).accessibilityAddTraits(.isHeader)
-            if today.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(items.isEmpty ? "Aggiungi un capo al guardaroba per iniziare il diario." : "Nessun capo segnato in questa giornata.")
-                        .foregroundStyle(Color.inkSecondary)
-                    if items.isEmpty {
-                        Button("Aggiungi un capo", systemImage: "plus", action: add)
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-                    } else {
-                        Button("Segna cosa hai indossato", systemImage: "plus") { adding = true }
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-                    }
-                }.padding(.horizontal, Metrics.margin)
-            }
-            ForEach(today) { entry in
-                let pieces = items.resolving(entry.garments)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            if let name = outfits.first(where: { $0.uuid == entry.outfit })?.name {
-                                Text(name).font(.headline).foregroundStyle(Color.ink)
-                            }
-                            Text(pieces.map(\.title).joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.inkSecondary)
+    private func dayCell(_ day: Date, pieces: [Garment]) -> some View {
+        let today = calendar.isDateInToday(day)
+        let future = day > .now
+        let number = String(calendar.component(.day, from: day))
+        let shape = RoundedRectangle(cornerRadius: 12)
+        return Button {
+            if !pieces.isEmpty { opened = day } else if !items.isEmpty { adding = NewDay(day: day) }
+        } label: {
+            VStack(spacing: 4) {
+                Color.clear
+                    .aspectRatio(0.8, contentMode: .fit)
+                    .overlay {
+                        if !pieces.isEmpty {
+                            OutfitFigure(items: miniature(pieces)).padding(3)
+                        } else if today {
+                            Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Color.loden)
                         }
-                        Spacer()
-                        Button("Togli dal diario", systemImage: "trash") { removing = entry }
-                            .labelStyle(.iconOnly).foregroundStyle(Color.inkSecondary).frame(width: 44, height: 44).contentShape(.rect)
-                    }.padding(.leading, Metrics.margin).padding(.trailing, 8)
-                    OutfitCollage(items: pieces, linked: true,
-                                  custom: outfits.first { $0.uuid == entry.outfit && WearHistory.sameOutfit($0.garments, entry.garments) }?.placements ?? [:])
+                    }
+                    .background(pieces.isEmpty ? Color.backdrop.opacity(today ? 0 : 0.45) : Color.backdrop, in: shape)
+                    .overlay { if today, pieces.isEmpty { shape.strokeBorder(Color.loden, lineWidth: 1.5) } }
+                Text(number)
+                    .font(.caption.weight(today ? .bold : .medium))
+                    .foregroundStyle(today ? Color.onLoden : (pieces.isEmpty ? Color.inkSecondary : Color.ink))
+                    .padding(.horizontal, 6).frame(minWidth: 24, minHeight: 18)
+                    .background(today ? Color.loden : .clear, in: .capsule)
+            }
+            .opacity(future ? 0.35 : 1)
+            .contentShape(.rect)
+        }
+        .buttonStyle(TileButtonStyle())
+        .disabled(future || (pieces.isEmpty && items.isEmpty))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it"))))
+        .accessibilityValue(pieces.isEmpty ? (today ? "Registra l’outfit di oggi" : "Nessun capo") : pieces.map(\.title).joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(today ? "diary.today" : "")
+    }
+
+    private var monthSummary: some View {
+        let stats = StyleStats.month(of: month, records: entries.map(\.record), garments: items.map(\.uuid), calendar: calendar)
+        let favorite = stats.favorite.flatMap { id in items.first { $0.uuid == id } }
+        let current = calendar.isDate(month, equalTo: .now, toGranularity: .month)
+        return VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(current ? "Questo mese" : "A " + month.formatted(.dateTime.month(.wide).locale(Locale(identifier: "it"))))
+                .padding(.horizontal, Metrics.margin)
+            HStack(alignment: .top, spacing: 10) {
+                summaryTile(label: stats.loggedDays == 1 ? "giorno registrato" : "giorni registrati") {
+                    Text(String(stats.loggedDays)).font(.serif(.largeTitle)).foregroundStyle(Color.ink)
+                }
+                summaryTile(label: favorite.map { "\($0.title), il più indossato" } ?? "più indossato") {
+                    if let favorite { GarmentThumb(item: favorite, width: 48, height: 52) }
+                    else { Text("–").font(.serif(.largeTitle)).foregroundStyle(Color.inkSecondary) }
+                }
+                summaryTile(label: stats.unworn == 1 ? "capo mai messo" : "capi mai messi") {
+                    Text(String(stats.unworn)).font(.serif(.largeTitle)).foregroundStyle(Color.ink)
                 }
             }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Metrics.margin)
+            .accessibilityIdentifier("diary.summary")
+        }
+    }
+
+    private func summaryTile(label: String, @ViewBuilder value: () -> some View) -> some View {
+        Button { showingStyle = true } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                value().frame(height: 52, alignment: .leading)
+                Text(label).font(.footnote).foregroundStyle(Color.inkSecondary)
+                    .lineLimit(3).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+            .background(Color.backdrop, in: .rect(cornerRadius: 18))
+            .contentShape(.rect(cornerRadius: 18))
+        }
+        .buttonStyle(TileButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Apre Il tuo stile")
+    }
+
+    // MARK: Lista
+
+    @ViewBuilder private var listView: some View {
+        let days = WearHistory.uniqueDays(entries.map { calendar.startOfDay(for: $0.day) })
+        if days.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(items.isEmpty ? "Aggiungi un capo al guardaroba per iniziare il diario." : "Nessuna giornata nel diario.")
+                    .foregroundStyle(Color.inkSecondary)
+                if items.isEmpty {
+                    Button("Aggiungi un capo", systemImage: "plus", action: add)
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                } else {
+                    Button("Segna cosa hai indossato", systemImage: "plus") { adding = NewDay(day: calendar.startOfDay(for: .now)) }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                }
+            }.padding(.horizontal, Metrics.margin)
+        } else {
+            let garments = items.byID
+            LazyVStack(alignment: .leading, spacing: 28) {
+                ForEach(days, id: \.self) { day in
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle(DiaryDayView.title(day, calendar: calendar)).padding(.horizontal, Metrics.margin)
+                        ForEach(entries.filter { calendar.isDate($0.day, inSameDayAs: day) }) { entry in
+                            DiaryEntryBlock(entry: entry, garments: garments, outfits: outfits)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func move(_ value: Int) {
         guard let next = calendar.date(byAdding: .month, value: value, to: month) else { return }
-        month = next
-        // Seleziona l’ultima giornata segnata del mese, se c’è.
-        if calendar.isDate(next, equalTo: .now, toGranularity: .month) {
-            selected = calendar.startOfDay(for: .now)
-        } else if let last = entries.first(where: { calendar.isDate($0.day, equalTo: next, toGranularity: .month) }) {
-            selected = calendar.startOfDay(for: last.day)
-        } else if let first = calendar.dateInterval(of: .month, for: next)?.start {
-            selected = first
+        withAnimation(.snappy) { month = next }
+    }
+}
+
+/// Una voce del diario: nome dell’outfit, capi, figura e pulsante per toglierla.
+struct DiaryEntryBlock: View {
+    let entry: WearEntry
+    let garments: [UUID: Garment]
+    let outfits: [SavedOutfit]
+    @Environment(\.modelContext) private var context
+    @State private var removing = false
+    @State private var failure: String?
+
+    var body: some View {
+        let pieces = garments.resolving(entry.garments)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let name = outfits.first(where: { $0.uuid == entry.outfit })?.name {
+                        Text(name).font(.serif(.headline)).foregroundStyle(Color.ink)
+                    }
+                    Text(pieces.map(\.title).joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.inkSecondary)
+                }
+                Spacer()
+                Button("Togli dal diario", systemImage: "trash") { removing = true }
+                    .labelStyle(.iconOnly).foregroundStyle(Color.inkSecondary).frame(width: 44, height: 44).contentShape(.rect)
+            }.padding(.leading, Metrics.margin).padding(.trailing, 8)
+            OutfitCollage(items: pieces, linked: true,
+                          custom: outfits.first { $0.uuid == entry.outfit && WearHistory.sameOutfit($0.garments, entry.garments) }?.placements ?? [:])
+                .clipShape(.rect(cornerRadius: 24))
+                .padding(.horizontal, Metrics.margin - 4)
         }
+        .alert("Togliere dal diario?", isPresented: $removing) {
+            Button("Togli", role: .destructive) {
+                do { try Archive.deleteWear(entry, context: context) } catch { failure = "Eliminazione non riuscita" }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: { Text("I capi restano nel guardaroba.") }
+        .failureAlert($failure)
+    }
+}
+
+/// Le voci di un giorno del diario, aperte dal calendario.
+struct DiaryDayView: View {
+    let day: Date
+    @Query(sort: \WearEntry.day, order: .reverse) private var entries: [WearEntry]
+    @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
+    @Query private var outfits: [SavedOutfit]
+    @State private var adding = false
+
+    static func title(_ day: Date, calendar: Calendar = .current) -> String {
+        calendar.isDateInToday(day) ? "Oggi"
+            : day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "it"))).capitalizedFirst
+    }
+
+    var body: some View {
+        let mine = entries.filter { Calendar.current.isDate($0.day, inSameDayAs: day) }
+        let garments = items.byID
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if mine.isEmpty {
+                    Text("Nessun capo segnato in questa giornata.").foregroundStyle(Color.inkSecondary)
+                        .padding(.horizontal, Metrics.margin)
+                }
+                ForEach(mine) { DiaryEntryBlock(entry: $0, garments: garments, outfits: outfits) }
+                Button("Aggiungi a questa giornata", systemImage: "plus") { adding = true }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                    .padding(.horizontal, Metrics.margin)
+                    .disabled(items.isEmpty)
+            }.padding(.vertical, 12)
+        }
+        .background(Color.surface)
+        .navigationTitle(Self.title(day))
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $adding) { WearEntryEditor(day: day) }
     }
 }
 

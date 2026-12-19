@@ -7,6 +7,9 @@ import SwiftData
     @State private var failed = false
     /// Un’email o un PDF d’ordine aperto con WARD. da un’altra app.
     @State private var file: PurchaseFile?
+
+    init() { PaperAppearance.apply() }
+
     var body: some Scene {
         WindowGroup {
             Group {

@@ -6,6 +6,8 @@ import SwiftData
 struct OutfitBuilder: View {
     /// L’outfit da modificare; se manca se ne compone uno nuovo.
     var outfit: SavedOutfit?
+    /// Capi da cui partire per un outfit nuovo, per esempio dalla scheda di un capo: uno per fascia, gli altri restano fuori.
+    var starting: [UUID] = []
     @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
     @Query private var outfits: [SavedOutfit]
     @Environment(\.modelContext) private var context
@@ -115,10 +117,11 @@ struct OutfitBuilder: View {
                     } catch { failure = "Outfit non salvato" }
                 }
                 .disabled(pieces.isEmpty && extras.isEmpty)
-            } else if pieces.isEmpty {
+            } else if pieces.isEmpty, extras.isEmpty {
                 Text(bands.isEmpty ? "" : "Tocca un capo per aggiungerlo.").font(.subheadline).foregroundStyle(Color.inkSecondary)
             } else {
-                OutfitActions(garments: pieces.map(\.uuid), suggestedName: WearHistory.suggestedName(pieces.map(\.title)), layout: layout)
+                let all = pieces + items.resolving(extras)
+                OutfitActions(garments: all.map(\.uuid), suggestedName: WearHistory.suggestedName(all.map(\.title)), layout: layout)
             }
         }
         .frame(maxWidth: .infinity)
@@ -141,6 +144,16 @@ struct OutfitBuilder: View {
             }
             on = bands
             layout = outfit.placements
+        } else if !starting.isEmpty {
+            for item in items.resolving(starting) {
+                if let band = OutfitBand.band(name: item.name, category: item.category) {
+                    guard chosen[band] == nil else { continue }
+                    chosen[band] = item.uuid
+                    on.insert(band)
+                } else if extras.isEmpty {
+                    extras.append(item.uuid)
+                }
+            }
         } else if let draft = Self.draft {
             on = draft.on
             filter = draft.filter
@@ -165,7 +178,8 @@ struct OutfitBuilder: View {
 
     /// Uscendo, un outfit nuovo non ancora salvato resta come bozza.
     private func keepDraft(_ garments: [UUID]) {
-        guard outfit == nil else { return }
+        // Un outfit partito da un capo non sostituisce la bozza lasciata nel costruttore.
+        guard outfit == nil, starting.isEmpty else { return }
         let saved = outfits.contains { WearHistory.sameOutfit($0.garments, garments) }
         Self.draft = saved || garments.isEmpty ? nil : Draft(on: on, filter: filter, chosen: chosen, layout: layout)
     }
