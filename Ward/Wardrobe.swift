@@ -412,6 +412,7 @@ struct Detail: View {
     @Query(sort: \Garment.created, order: .reverse) private var garments: [Garment]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.pairGarment) private var pairGarment
     @State private var section = Part.info
     @State private var composing = false
     @Namespace private var zoom
@@ -480,6 +481,9 @@ struct Detail: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Altro", systemImage: "ellipsis") {
+                    if pairGarment != nil {
+                        Button("Abbina questo capo", systemImage: "sparkles", action: pair)
+                    }
                     Button("Modifica", systemImage: "pencil", action: edit)
                     if item.hasPhoto {
                         Button("Sostituisci foto", systemImage: "arrow.triangle.2.circlepath.camera") { sheet = .replacePhoto }
@@ -505,12 +509,25 @@ struct Detail: View {
         .navigationDestination(isPresented: $composing) { OutfitBuilder(starting: [item.uuid]) }
     }
 
+    /// Chiude la scheda e chiede ai Consigli che cosa abbinare a questo capo.
+    private func pair() {
+        pairGarment?(item)
+        dismiss()
+    }
+
     /// Gli outfit salvati che contengono il capo, più una scheda per comporne uno nuovo a partire da qui.
     private var matched: some View {
         let mine = outfits.filter { $0.garments.contains(item.uuid) }
         let records = entries.map(\.record)
         let byID = garments.byID
         return VStack(alignment: .leading, spacing: 12) {
+            if pairGarment != nil {
+                Button("Abbina questo capo", systemImage: "sparkles", action: pair)
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                    .accessibilityHint("Apre i Consigli con gli abbinamenti per questo capo")
+                    .accessibilityIdentifier("garment.pair")
+                    .padding(.bottom, 10)
+            }
             SectionTitle("Già abbinato")
             if mine.isEmpty {
                 Text("Questo capo non è ancora in nessun outfit salvato.").font(.subheadline).foregroundStyle(Color.inkSecondary)

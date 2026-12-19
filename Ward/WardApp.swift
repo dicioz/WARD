@@ -85,6 +85,10 @@ struct WardTabs: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .environment(\.profileActions, ProfileActions(erased: startOver, replay: present))
+        .environment(\.pairGarment, { garment in
+            conversation.pair(with: garment)
+            tab = .advice
+        })
         .sheet(item: $adding) { new in
             NavigationStack {
                 Acquisition(start: new.start) {

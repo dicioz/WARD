@@ -7,6 +7,8 @@ final class AssistantConversation {
     fileprivate var turns: [Turn] = []
     fileprivate var dialogue = OutfitDialogue()
     fileprivate var pending: UUID?
+    /// Il capo scelto dalla sua scheda: resta in ogni proposta finché non si chiede altro.
+    fileprivate var focus: [GarmentFact] = []
 
     fileprivate enum Reply {
         case question(OutfitDialogue.Question)
@@ -28,6 +30,8 @@ final class AssistantConversation {
         let id = UUID()
         let message: String
         var reply: Reply?
+        /// Il capo da abbinare, quando la richiesta arriva dal pulsante nella sua scheda.
+        var pairing: UUID? = nil
     }
 
     fileprivate var lastRecommendation: Recommendation? {
@@ -38,6 +42,18 @@ final class AssistantConversation {
         Set(turns.flatMap { turn -> [Set<UUID>] in
             if case .outfits(let value) = turn.reply { value.outfits.map { Set($0.id) } } else { [] }
         })
+    }
+
+    /// Chiede gli abbinamenti per un capo preciso. Una risposta ancora in corso viene lasciata.
+    func pair(with garment: Garment) {
+        if let pending, let index = turns.firstIndex(where: { $0.id == pending }), turns[index].reply == nil {
+            turns[index].reply = .text("Richiesta interrotta.")
+        }
+        let name = garment.title.prefix(1).lowercased() + garment.title.dropFirst()
+        let turn = Turn(message: "Cosa abbino a \(name)?", pairing: garment.uuid)
+        turns.append(turn)
+        draft = ""
+        pending = turn.id
     }
 
     /// Gli ultimi scambi in forma di testo, per le domande che continuano il discorso.
@@ -288,6 +304,9 @@ struct WardrobeAssistantView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(reply.query.timeLabel(calendar: reply.calendar).capitalizedFirst).font(.serif(.title3)).foregroundStyle(Color.ink)
+                    if !reply.paired.isEmpty {
+                        Text("Con " + reply.paired.map(\.title).joined(separator: ", ")).foregroundStyle(Color.ink)
+                    }
                     Text(reply.weather.description(for: reply.query.window, calendar: reply.calendar)).foregroundStyle(Color.ink)
                     Text(reply.weather.source.rawValue).font(.footnote).foregroundStyle(Color.inkSecondary)
                     if reply.query.destination != nil, reply.weather.source == .seasonal {
@@ -321,7 +340,8 @@ struct WardrobeAssistantView: View {
     }
 
     private func answer(_ turn: AssistantConversation.Turn) async {
-        let reply = await reply(to: turn.message)
+        let reply: AssistantConversation.Reply
+        if let garment = turn.pairing { reply = await pairingReply(garment) } else { reply = await self.reply(to: turn.message) }
         guard !Task.isCancelled, conversation.pending == turn.id else { return }
         conversation.turns[conversation.turns.count - 1].reply = reply
         conversation.pending = nil
@@ -340,6 +360,10 @@ struct WardrobeAssistantView: View {
         let filtered = intent.category != nil || intent.color != nil || intent.word != nil
         let found = GarmentAnswers.matches(intent, in: facts)
 
+        if kind == .garments || OutfitLanguage.has(["nuovo outfit", "nuova richiesta", "altra occasione", "cambio programma"],
+                                                   in: OutfitLanguage.normalize(message)) {
+            conversation.focus = []
+        }
         switch kind {
         case .garments:
             return .garments(GarmentAnswers.text(intent, found: found), found.map(\.id))
@@ -347,7 +371,10 @@ struct WardrobeAssistantView: View {
             let query = OutfitQueryContext(requestedAt: .now, window: .now, occasion: .everyday, style: .casual,
                                            colors: [], excludedColors: [], practical: [], timeNote: nil)
             let recommendation = await recommend(query, pairing: found)
-            if !recommendation.outfits.isEmpty { return .outfits(recommendation) }
+            if !recommendation.outfits.isEmpty {
+                conversation.focus = found
+                return .outfits(recommendation)
+            }
         case .explainOutfit:
             guard let last, !last.outfits.isEmpty else {
                 return .text("Non ti ho ancora proposto un outfit. Dimmi dove vai e quando, e ne preparo qualcuno.")
@@ -373,6 +400,20 @@ struct WardrobeAssistantView: View {
                                               garments: filtered ? found : [], outfits: nil, history: history, now: .now))
     }
 
+    /// Proposte con il capo scelto dalla sua scheda: per adesso e in stile libero, finché la persona non aggiunge dettagli.
+    private func pairingReply(_ id: UUID) async -> AssistantConversation.Reply {
+        guard let garment = garmentFacts.first(where: { $0.id == id }) else {
+            return .text("Non trovo più questo capo nel guardaroba.")
+        }
+        conversation.dialogue = OutfitDialogue()
+        conversation.focus = [garment]
+        let query = OutfitQueryContext(requestedAt: .now, window: .now, occasion: .everyday, style: .casual,
+                                       colors: [], excludedColors: [], practical: [], timeNote: nil)
+        let recommendation = await recommend(query, pairing: [garment])
+        return recommendation.outfits.isEmpty
+            ? .text("Per questo capo non ho ancora capi di altre categorie da abbinare.") : .outfits(recommendation)
+    }
+
     private let noMoreOutfits = "Non ho altre combinazioni con queste richieste. Prova a cambiare colore, stile o occasione."
 
     private func outfitReply(to message: String, interpreting: Bool,
@@ -388,7 +429,8 @@ struct WardrobeAssistantView: View {
         case .clarify(let question):
             reply = .question(question)
         case .recommend(let query):
-            let recommendation = await recommend(query, excluding: shown)
+            // Occasione e orario aggiunti dopo il pulsante «Abbina questo capo» tengono quel capo.
+            let recommendation = await recommend(query, pairing: conversation.focus, excluding: shown)
             reply = recommendation.outfits.isEmpty && !shown.isEmpty ? .text(noMoreOutfits) : .outfits(recommendation)
         }
         if !Task.isCancelled { conversation.dialogue = dialogue }

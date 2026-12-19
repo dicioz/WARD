@@ -241,6 +241,8 @@ struct ProfileActions {
 
 extension EnvironmentValues {
     @Entry var profileActions = ProfileActions()
+    /// Apre i Consigli con gli abbinamenti per un capo. Assente dove i Consigli non ci sono.
+    @Entry var pairGarment: ((Garment) -> Void)? = nil
 }
 
 /// Cerchio del Profilo a destra della testata: iniziale del nome in serif, o la sagoma.
