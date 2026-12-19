@@ -139,27 +139,23 @@ struct Wardrobe: View {
         return days.mapValues(\.count)
     }
 
-    /// "N capi · ● N da completare": la seconda parte apre l’elenco dei capi da completare.
-    private var summary: some View {
+    /// "● N da completare": apre l’elenco dei capi da completare. Senza capi da completare la riga non c’è.
+    @ViewBuilder private var summary: some View {
         let pending = items.count { !$0.missing.isEmpty }
-        return HStack(spacing: 6) {
-            Text(items.count == 1 ? "1 capo" : "\(items.count) capi")
-            if pending > 0 {
-                Text("·").accessibilityHidden(true)
-                NavigationLink { IncompleteWardrobe() } label: {
-                    HStack(spacing: 5) {
-                        Circle().fill(Color.signal).frame(width: 7, height: 7).accessibilityHidden(true)
-                        Text("\(pending) da completare")
-                    }
-                    .frame(minHeight: 44).contentShape(.rect)
+        if pending > 0 {
+            NavigationLink { IncompleteWardrobe() } label: {
+                HStack(spacing: 6) {
+                    Circle().fill(Color.signal).frame(width: 7, height: 7).accessibilityHidden(true)
+                    Text("\(pending) da completare")
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare")
-                .accessibilityIdentifier("wardrobe.incomplete")
+                .font(.subheadline).foregroundStyle(Color.inkSecondary)
+                .frame(minHeight: 44).contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(pending == 1 ? "1 capo da completare" : "\(pending) capi da completare")
+            .accessibilityIdentifier("wardrobe.incomplete")
         }
-        .font(.subheadline).foregroundStyle(Color.inkSecondary)
-        .frame(minHeight: 44)
     }
 
     private var categoryStrip: some View {

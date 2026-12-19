@@ -78,26 +78,24 @@ struct WardrobeAssistantView: View {
         NavigationStack {
             Group {
                 if items.isEmpty {
-                    ContentUnavailableView {
-                        Label("Il tuo guardaroba è vuoto", systemImage: "hanger")
-                    } description: {
-                        Text("Aggiungi un capo per ricevere un primo abbinamento.")
-                    } actions: {
-                        Button("Aggiungi un capo", action: add).buttonStyle(.bordered).controlSize(.large)
+                    VStack(alignment: .leading, spacing: 10) {
+                        title
+                        Text("Aggiungi un capo per ricevere un primo abbinamento.").foregroundStyle(Color.inkSecondary)
+                        Button("Aggiungi un capo", action: add).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                        Spacer()
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Metrics.margin)
                 } else {
                     transcript.safeAreaBar(edge: .bottom, spacing: 0) { composer }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.surface)
+            .safeAreaBar(edge: .top, spacing: 0) { header }
+            // Il titolo serve solo al pulsante Indietro: la testata è quella delle altre pagine.
             .navigationTitle("Consigli")
-            .navigationSubtitle("Beta · può sbagliare")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Impostazioni meteo", systemImage: "cloud.sun") { showWeatherSettings = true }
-                }
-            }
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .sheet(isPresented: $showWeatherSettings) {
                 WeatherEditor(profile: profile, location: location, liveWeatherEnabled: $liveWeatherEnabled)
             }
@@ -109,10 +107,31 @@ struct WardrobeAssistantView: View {
         }
     }
 
+    /// Testata come in Guardaroba e Outfit: controlli tondi in vetro in alto a destra.
+    private var header: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                Spacer()
+                Button { showWeatherSettings = true } label: { HeaderIcon(systemImage: "cloud.sun") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Impostazioni meteo")
+            }
+        }
+        .padding(.horizontal, Metrics.gridGap * 2).padding(.vertical, 6)
+    }
+
+    private var title: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            PageTitle("Consigli").accessibilityIdentifier("assistant.title")
+            BetaBadge()
+        }.padding(.top, 6)
+    }
+
     private var transcript: some View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 30) {
+                    title.padding(.horizontal, Metrics.margin).padding(.bottom, -14)
                     if conversation.turns.isEmpty { introduction }
                     ForEach(conversation.turns) { turn in
                         VStack(alignment: .leading, spacing: 18) {
@@ -154,17 +173,22 @@ struct WardrobeAssistantView: View {
             Text(introductionText).foregroundStyle(Color.inkSecondary).padding(.bottom, 12)
             BetaNote(text: "Può sbagliare: controlla le risposte importanti.").padding(.bottom, 18)
             if let limit { Notice(text: Text(limit)).padding(.bottom, 18) }
-            ForEach(prompts, id: \.self) { example in
-                Button { submit(example) } label: {
-                    HStack(spacing: 12) {
-                        Text(example).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.inkSecondary).accessibilityHidden(true)
-                    }.frame(minHeight: 54).contentShape(.rect)
-                }.buttonStyle(.plain)
-                Divider()
-            }
+            SectionTitle("Prova a chiedere").padding(.bottom, 12)
+            VStack(spacing: 8) {
+                ForEach(prompts, id: \.self) { example in
+                    Button { submit(example) } label: {
+                        HStack(spacing: 12) {
+                            Text(example).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.inkSecondary).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 56)
+                        .background(Color.backdrop, in: .rect(cornerRadius: 18))
+                        .contentShape(.rect(cornerRadius: 18))
+                    }.buttonStyle(TileButtonStyle())
+                }
+            }.padding(.bottom, 8)
             if !liveWeatherEnabled {
                 Button("Usa il meteo in tempo reale", systemImage: "cloud.sun") { showWeatherSettings = true }
                     .frame(minHeight: 54)
@@ -209,7 +233,7 @@ struct WardrobeAssistantView: View {
             .disabled(conversation.pending != nil || empty)
             .accessibilityIdentifier("wardrobe.assistant.send")
         }
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .glassEffect(.paper.interactive(), in: .rect(cornerRadius: 25))
         .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 8)
     }
@@ -258,7 +282,7 @@ struct WardrobeAssistantView: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(reply.query.timeLabel(calendar: reply.calendar)).font(.headline).foregroundStyle(Color.ink)
+                    Text(reply.query.timeLabel(calendar: reply.calendar).capitalizedFirst).font(.serif(.title3)).foregroundStyle(Color.ink)
                     Text(reply.weather.description(for: reply.query.window, calendar: reply.calendar)).foregroundStyle(Color.ink)
                     Text(reply.weather.source.rawValue).font(.footnote).foregroundStyle(Color.inkSecondary)
                     if reply.query.destination != nil, reply.weather.source == .seasonal {
@@ -421,9 +445,11 @@ private struct AssistantOutfitCard: View {
         let pieces = items.resolving(option.id)
         VStack(alignment: .leading, spacing: 14) {
             OutfitCollage(items: pieces, linked: true)
+                .clipShape(.rect(cornerRadius: 24))
+                .padding(.horizontal, Metrics.margin - 4)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(option.title).font(.title3.weight(.semibold)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                    Text(option.title).font(.serif(.title3)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(option.reason.capitalizedFirst).font(.subheadline).foregroundStyle(Color.inkSecondary)
                 }
                 if !option.outfit.missing.isEmpty {

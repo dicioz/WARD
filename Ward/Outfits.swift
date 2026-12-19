@@ -347,6 +347,11 @@ struct OutfitActions: View {
 // MARK: - Outfit salvati
 
 struct SavedOutfitsView: View {
+    /// Filtri a capsula, calcolati dal diario: nessun dato nuovo sugli outfit.
+    private enum Filter: String, CaseIterable {
+        case all = "Tutti", recent = "Indossati di recente", favorites = "I più indossati", never = "Mai indossati"
+    }
+
     let add: () -> Void
     @Query(sort: \SavedOutfit.created, order: .reverse) private var outfits: [SavedOutfit]
     @Query(sort: \Garment.created, order: .reverse) private var items: [Garment]
@@ -354,6 +359,10 @@ struct SavedOutfitsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var type
     @State private var composing = false
+    @State private var filter = Filter.all
+    @State private var newestFirst = true
+    @State private var search = ""
+    @FocusState private var searching: Bool
     @State private var failure: String?
     @Namespace private var zoom
 
@@ -361,22 +370,106 @@ struct SavedOutfitsView: View {
         // Con il testo molto grande ogni outfit prende tutta la larghezza, come i capi.
         type.isAccessibilitySize
             ? [GridItem(.flexible())]
-            : [GridItem(.adaptive(minimum: 145), spacing: Metrics.gridGap, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 145), spacing: 12, alignment: .top)]
+    }
+
+    /// Gli outfit da mostrare con il filtro, la ricerca e l’ordine scelti.
+    private func shown(_ records: [WearRecord]) -> [SavedOutfit] {
+        let month = Calendar.current.date(byAdding: .day, value: -30, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        let counts = Dictionary(uniqueKeysWithValues: outfits.map { ($0.uuid, WearHistory.count(outfit: $0.uuid, in: records)) })
+        var result = outfits.filter { search.trimmed.isEmpty || $0.name.localizedStandardContains(search.trimmed) }
+        switch filter {
+        case .all: break
+        case .recent: result = result.filter { id in records.contains { $0.outfit == id.uuid && $0.day >= month } }
+        case .favorites: result = result.filter { (counts[$0.uuid] ?? 0) > 0 }.sorted { (counts[$0.uuid] ?? 0) > (counts[$1.uuid] ?? 0) }
+        case .never: result = result.filter { (counts[$0.uuid] ?? 0) == 0 }
+        }
+        return newestFirst || filter == .favorites ? result : result.reversed()
     }
 
     var body: some View {
         ScrollView {
-            let records = entries.map(\.record)
-            let garments = items.byID
-            VStack(spacing: 16) {
-                if !outfits.isEmpty {
-                    PrimaryAction(title: "Componi un outfit", systemImage: "plus") { composing = true }
-                        .disabled(items.isEmpty)
-                        .accessibilityIdentifier("outfits.builder")
-                        .padding(.horizontal, Metrics.margin)
+            if !outfits.isEmpty { content }
+            else { empty }
+        }
+        .background(Color.surface)
+        .scrollDismissesKeyboard(.immediately)
+        .safeAreaBar(edge: .top, spacing: 0) { header }
+        // Il titolo serve solo al pulsante Indietro delle schede: la testata è quella del Guardaroba.
+        .navigationTitle("Outfit")
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $composing) { OutfitBuilder() }
+        .failureAlert($failure)
+    }
+
+    private var header: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                if outfits.isEmpty { Spacer() } else {
+                    searchField
+                    Menu {
+                        Picker("Ordine", selection: $newestFirst) {
+                            Text("Più recenti").tag(true)
+                            Text("Meno recenti").tag(false)
+                        }
+                    } label: { HeaderIcon(systemImage: "line.3.horizontal.decrease") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Ordine")
                 }
-                LazyVGrid(columns: columns, spacing: 20) {
-                    ForEach(outfits) { outfit in
+                Button { composing = true } label: { HeaderIcon(systemImage: "plus", tinted: true) }
+                    .buttonStyle(.plain)
+                    .disabled(items.isEmpty)
+                    .accessibilityLabel("Componi un outfit")
+                    .accessibilityIdentifier("outfits.builder")
+            }
+        }
+        .padding(.horizontal, Metrics.gridGap * 2).padding(.vertical, 6)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSecondary).accessibilityHidden(true)
+            TextField("Cerca tra gli outfit", text: $search)
+                .focused($searching).submitLabel(.search).autocorrectionDisabled()
+                .accessibilityIdentifier("outfits.search")
+            if !search.isEmpty {
+                Button { search = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSecondary)
+                        .frame(width: 30, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Cancella la ricerca")
+            }
+        }
+        .padding(.leading, 16).padding(.trailing, search.isEmpty ? 16 : 8)
+        .frame(minHeight: 46)
+        .contentShape(.capsule)
+        .onTapGesture { searching = true }
+        .glassEffect(.paper.interactive(), in: .capsule)
+    }
+
+    private var content: some View {
+        let records = entries.map(\.record)
+        let garments = items.byID
+        let visible = shown(records)
+        return VStack(alignment: .leading, spacing: 0) {
+            PageTitle("Outfit").padding(.horizontal, Metrics.margin).padding(.top, 6)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Filter.allCases, id: \.self) { value in
+                        FilterChip(title: value.rawValue, selected: filter == value) { withAnimation(.snappy) { filter = value } }
+                    }
+                }.padding(.horizontal, Metrics.margin)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.top, 10)
+            if visible.isEmpty {
+                ContentUnavailableView {
+                    Label("Nessun outfit trovato", systemImage: "tshirt")
+                } actions: { Button("Mostra tutti") { filter = .all; search = "" } }
+                    .padding(.top, 60)
+            } else {
+                LazyVGrid(columns: columns, spacing: 22) {
+                    ForEach(visible) { outfit in
                         NavigationLink {
                             SavedOutfitDetail(outfit: outfit).navigationTransition(.zoom(sourceID: outfit.uuid, in: zoom))
                         } label: {
@@ -391,30 +484,27 @@ struct SavedOutfitsView: View {
                             }
                         }
                     }
-                }.padding(.horizontal, Metrics.gridGap)
-            }.padding(.top, 8).padding(.bottom, 24)
-        }
-        .background(Color.surface)
-        .overlay {
-            if outfits.isEmpty {
-                ContentUnavailableView {
-                    Label("Nessun outfit salvato", systemImage: "tshirt")
-                } description: {
-                    Text(items.isEmpty
-                         ? "Aggiungi qualche capo, poi abbinali qui."
-                         : "Abbina i tuoi capi, oppure salva un outfit proposto in Consigli.")
-                } actions: {
-                    if items.isEmpty { Button("Aggiungi un capo", action: add).buttonStyle(.bordered) }
-                    else {
-                        Button("Componi un outfit") { composing = true }.buttonStyle(.bordered)
-                            .accessibilityIdentifier("outfits.builder")
-                    }
                 }
+                .padding(.horizontal, Metrics.margin - 4)
+                .padding(.top, 10).padding(.bottom, 20)
             }
         }
-        .navigationTitle("Outfit")
-        .navigationDestination(isPresented: $composing) { OutfitBuilder() }
-        .failureAlert($failure)
+    }
+
+    /// Nessun outfit: due righe e il + in alto, niente pulsanti grandi.
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageTitle("Outfit").padding(.top, 6)
+            Text(items.isEmpty
+                 ? "Aggiungi qualche capo al guardaroba, poi abbinali qui."
+                 : "Ancora nessun outfit salvato. Tocca + per comporne uno, oppure salva una proposta in Consigli.")
+                .foregroundStyle(Color.inkSecondary)
+            if items.isEmpty {
+                Button("Aggiungi un capo", action: add).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Metrics.margin)
     }
 }
 
@@ -429,8 +519,8 @@ struct OutfitCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
-                .aspectRatio(type.isAccessibilitySize ? 1 : 0.76, contentMode: .fit)
-                .overlay { OutfitFigure(items: pieces, custom: custom).padding(12) }
+                .aspectRatio(type.isAccessibilitySize ? 1 : 0.78, contentMode: .fit)
+                .overlay { OutfitFigure(items: pieces, custom: custom).padding(14) }
                 .background(Color.backdrop)
                 .clipShape(.rect(cornerRadius: 24))
             VStack(alignment: .leading, spacing: 2) {
@@ -453,7 +543,7 @@ struct NewOutfitCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
-                .aspectRatio(type.isAccessibilitySize ? 1 : 0.76, contentMode: .fit)
+                .aspectRatio(type.isAccessibilitySize ? 1 : 0.78, contentMode: .fit)
                 .overlay {
                     VStack(spacing: 8) {
                         Image(systemName: "plus").font(.title2.weight(.semibold))

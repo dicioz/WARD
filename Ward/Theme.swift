@@ -114,6 +114,29 @@ struct FilterChip: View {
     }
 }
 
+/// Icona tonda in vetro della testata, uguale in Guardaroba, Outfit e Consigli.
+struct HeaderIcon: View {
+    let systemImage: String
+    var tinted = false
+
+    var body: some View {
+        Image(systemName: systemImage).font(.system(size: 19, weight: .medium))
+            .foregroundStyle(tinted ? Color.onLoden : Color.ink)
+            .frame(width: 46, height: 46).contentShape(.circle)
+            .glassEffect(tinted ? .regular.tint(.loden).interactive() : .paper.interactive(), in: .circle)
+    }
+}
+
+/// Titolo grande delle pagine principali, in serif.
+struct PageTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.serif(.largeTitle)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// Titolo di sezione in serif.
 struct SectionTitle: View {
     let text: String

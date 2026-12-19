@@ -444,7 +444,7 @@ final class WardUITests: XCTestCase {
             app.buttons["Chiudi"].tap()
 
             tabs.buttons["Consigli"].tap()
-            XCTAssertTrue(app.navigationBars["Consigli"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["assistant.title"].waitForExistence(timeout: 5))
             if !large {
                 app.buttons["Impostazioni meteo"].tap()
                 XCTAssertTrue(app.switches["Meteo in tempo reale"].waitForExistence(timeout: 5))
