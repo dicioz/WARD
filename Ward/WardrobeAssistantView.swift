@@ -121,6 +121,7 @@ struct WardrobeAssistantView: View {
                 await answer(turn)
             }
         }
+        .environment(\.pairClosesDetail, true)
     }
 
     /// Testata della rivista, come nelle altre pagine: meteo a sinistra, Profilo a destra.

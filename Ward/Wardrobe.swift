@@ -413,6 +413,7 @@ struct Detail: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.pairGarment) private var pairGarment
+    @Environment(\.pairClosesDetail) private var pairClosesDetail
     @State private var section = Part.info
     @State private var composing = false
     @Namespace private var zoom
@@ -509,10 +510,11 @@ struct Detail: View {
         .navigationDestination(isPresented: $composing) { OutfitBuilder(starting: [item.uuid]) }
     }
 
-    /// Chiude la scheda e chiede ai Consigli che cosa abbinare a questo capo.
+    /// Chiede ai Consigli che cosa abbinare a questo capo. La scheda si chiude solo se è aperta dentro i Consigli:
+    /// chiuderla nel Guardaroba mentre si passa ai Consigli fa partire lo zoom di ritorno fuori schermo e l'app si chiude.
     private func pair() {
         pairGarment?(item)
-        dismiss()
+        if pairClosesDetail { dismiss() }
     }
 
     /// Gli outfit salvati che contengono il capo, più una scheda per comporne uno nuovo a partire da qui.

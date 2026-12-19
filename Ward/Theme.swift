@@ -243,6 +243,9 @@ extension EnvironmentValues {
     @Entry var profileActions = ProfileActions()
     /// Apre i Consigli con gli abbinamenti per un capo. Assente dove i Consigli non ci sono.
     @Entry var pairGarment: ((Garment) -> Void)? = nil
+    /// Vero dentro i Consigli: lì la scheda del capo va chiusa per mostrare la richiesta di abbinamento.
+    /// Altrove resta aperta, perché chiuderla mentre si cambia scheda rompe la transizione a zoom.
+    @Entry var pairClosesDetail = false
 }
 
 /// Cerchio del Profilo a destra della testata: iniziale del nome in serif, o la sagoma.
