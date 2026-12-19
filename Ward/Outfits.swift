@@ -390,12 +390,15 @@ struct SavedOutfitsView: View {
 
     var body: some View {
         ScrollView {
-            if !outfits.isEmpty { content }
-            else { empty }
+            VStack(spacing: 0) {
+                header
+                if !outfits.isEmpty { content }
+                else { empty }
+            }
         }
+        .pinnedMasthead { header }
         .background(Color.surface)
         .scrollDismissesKeyboard(.immediately)
-        .safeAreaBar(edge: .top, spacing: 0) { header }
         // Il titolo serve solo al pulsante Indietro delle schede: la testata è quella del Guardaroba.
         .navigationTitle("Outfit")
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -783,6 +786,7 @@ struct WearDiaryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                header
                 PageTitle("Il diario").padding(.horizontal, Metrics.margin).padding(.top, 6)
                 Overline(Season.name()).frame(minHeight: 44, alignment: .leading).padding(.horizontal, Metrics.margin)
                 Picker("Vista", selection: $mode) {
@@ -797,8 +801,8 @@ struct WearDiaryView: View {
                 }
             }.padding(.bottom, 24)
         }
+        .pinnedMasthead { header }
         .background(Color.surface)
-        .safeAreaBar(edge: .top, spacing: 0) { header }
         // Il titolo serve solo al pulsante Indietro: la testata è quella della rivista.
         .navigationTitle("Diario")
         .toolbarVisibility(.hidden, for: .navigationBar)

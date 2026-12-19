@@ -185,6 +185,39 @@ struct Masthead<Leading: View, Trailing: View>: View {
     }
 }
 
+/// La testata scorre insieme a titolo e filtri, anche nel rimbalzo in cima, così niente si stacca.
+/// Quando è uscita dallo schermo ne compare una copia fissa in alto, sopra alla carta.
+private struct PinnedMasthead<Bar: View>: ViewModifier {
+    let bar: Bar
+    @State private var pinned = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 56
+            } action: { _, past in
+                withAnimation(.easeOut(duration: 0.18)) { pinned = past }
+            }
+            .overlay(alignment: .top) {
+                if pinned {
+                    bar
+                        .background {
+                            Rectangle().fill(Color.surface).ignoresSafeArea(edges: .top)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Color.ink.opacity(0.08)).frame(height: 1) }
+                        }
+                        .transition(.opacity)
+                }
+            }
+    }
+}
+
+extension View {
+    /// Da mettere sulla ScrollView che ha la testata `bar` come primo contenuto.
+    func pinnedMasthead(@ViewBuilder _ bar: () -> some View) -> some View {
+        modifier(PinnedMasthead(bar: bar()))
+    }
+}
+
 /// Pulsante tondo della testata, con contorno sottile su carta.
 struct MastheadIcon: View {
     let systemImage: String

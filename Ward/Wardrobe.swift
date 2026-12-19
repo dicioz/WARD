@@ -34,13 +34,16 @@ struct Wardrobe: View {
 
     var body: some View {
         ScrollView {
-            if !items.isEmpty { content }
-            else if sampleWardrobe { SampleWardrobeView { withAnimation { sampleWardrobe = false } } }
-            else { welcome }
+            VStack(spacing: 0) {
+                header
+                if !items.isEmpty { content }
+                else if sampleWardrobe { SampleWardrobeView { withAnimation { sampleWardrobe = false } } }
+                else { welcome }
+            }
         }
+        .pinnedMasthead { header }
         .background(Color.surface)
         .scrollDismissesKeyboard(.immediately)
-        .safeAreaBar(edge: .top, spacing: 0) { header }
         // Il titolo serve solo al pulsante Indietro delle schede: la testata è quella della rivista.
         .navigationTitle("Guardaroba")
         .toolbarVisibility(.hidden, for: .navigationBar)

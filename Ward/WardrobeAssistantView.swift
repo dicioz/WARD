@@ -79,6 +79,7 @@ struct WardrobeAssistantView: View {
             Group {
                 if items.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
+                        header.padding(.horizontal, -Metrics.margin)
                         title
                         Text("Aggiungi un capo per ricevere un primo abbinamento.").foregroundStyle(Color.inkSecondary)
                         Button("Aggiungi un capo", action: add).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
@@ -92,7 +93,6 @@ struct WardrobeAssistantView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.surface)
-            .safeAreaBar(edge: .top, spacing: 0) { header }
             // Il titolo serve solo al pulsante Indietro: la testata è quella delle altre pagine.
             .navigationTitle("Consigli")
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -129,7 +129,10 @@ struct WardrobeAssistantView: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 30) {
-                    title.padding(.horizontal, Metrics.margin).padding(.bottom, -24)
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        title.padding(.horizontal, Metrics.margin)
+                    }.padding(.bottom, -24)
                     if conversation.turns.isEmpty { introduction }
                     ForEach(conversation.turns) { turn in
                         VStack(alignment: .leading, spacing: 18) {
@@ -152,10 +155,15 @@ struct WardrobeAssistantView: View {
                             case nil:
                                 ProgressView("Leggo la richiesta").padding(.horizontal, Metrics.margin)
                             }
-                        }.id(turn.id)
+                        }
+                        // Il punto a cui scorrere sta più in alto del messaggio: così la testata fissa non lo copre.
+                        .background(alignment: .top) {
+                            Color.clear.frame(height: 1).alignmentGuide(.top) { _ in 64 }.id(turn.id)
+                        }
                     }
-                }.padding(.vertical, 12)
+                }.padding(.bottom, 12)
             }
+            .pinnedMasthead { header }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.top)
             .onChange(of: conversation.pending) { _, value in
